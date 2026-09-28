@@ -62,8 +62,8 @@ jobs:
         bzlmod: [true, false]
         nix: [true, false]
         ghc:
-          - 9.6.5
-          - 9.8.2
+          - 9.6.7
+          - 9.8.4
           - 9.10.3
           # - 9.12.4
           # - 9.14.1
@@ -78,15 +78,10 @@ jobs:
             bzlmod: false
           # TODO: in a MODULE.bazel file we declare version specific dependencies, would need to use stack snapshot json
           #       and stack config per GHC version
-          - ghc: 9.8.2
+          - ghc: 9.8.4
             bzlmod: true
           - ghc: 9.10.3
             bzlmod: true
-          # GHC 9.10.3 not available in current nixpkgs pin (2024-07-02)
-          - ghc: 9.10.3
-            os: ubuntu-24.04
-          - ghc: 9.10.3
-            os: macos-15
           # currently proto-lens-protoc (read: protoc-gen-haskell) fails with an access violation on Windows
           # see https://github.com/tweag/rules_haskell/issues/2131
           - os: windows-2022
