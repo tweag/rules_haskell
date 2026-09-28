@@ -2,4 +2,4 @@
 # (see stackage.org).
 
 # Currently, we are using GHC 9.6.x as default.
-DEFAULT_GHC_VERSION = "9.6.5"
+DEFAULT_GHC_VERSION = "9.6.7"
