@@ -79,7 +79,6 @@ rules_haskell_dependencies = use_extension(
 )
 use_repo(
     rules_haskell_dependencies,
-    "Cabal",
     "os_info",
     "rules_haskell_stack",
     "rules_haskell_stack_update",
@@ -312,10 +311,21 @@ stack_snapshot_dev = use_extension(
         "text",
         "vector",
         # For tests
-        "lens-family-core",
+        "HUnit",
+        "bifunctors",
+        "call-stack",
         "data-default-class",
-        "proto-lens",
+        "generic-deriving",
         "lens-family",
+        "lens-family-core",
+        "mono-traversable",
+        "proto-lens",
+        "proto-lens-runtime",
+        "quickcheck-io",
+        "transformers-compat",
+        "type-errors",
+        "typed-process",
+        "unliftio-core",
     ]
 ]
 
@@ -329,30 +339,7 @@ stack_snapshot_dev.package(
         "lib",
         "exe",
     ],
-    setup_deps = ["@Cabal//:Cabal"],
 )
-
-[
-    # See https://github.com/tweag/rules_haskell/issues/1871
-    stack_snapshot_dev.package(
-        name = package,
-        setup_deps = ["@Cabal//:Cabal"],
-    )
-    for package in [
-        "HUnit",
-        "bifunctors",
-        "call-stack",
-        "generic-deriving",
-        "mono-traversable",
-        "proto-lens-runtime",
-        "quickcheck-io",
-        "transformers-compat",
-        "type-errors",
-        "typed-process",
-        "unliftio-core",
-    ]
-]
-
 stack_snapshot_dev.stack_snapshot_json(label = "@rules_haskell//:stackage_snapshot.json")
 stack_snapshot_dev.snapshot(
     local_snapshot = "@rules_haskell//:stackage_snapshot.yaml",
