@@ -1,7 +1,7 @@
 {
   pkgs ? import ./nixpkgs { },
   docTools ? true,
-  ghcVersion ? "9.6.5",
+  ghcVersion ? "9.6.7",
 }:
 
 with pkgs;
@@ -28,7 +28,7 @@ mkShell {
 
   buildInputs = [
     just
-    go
+    go_1_25
     nix
     which
     perl
