@@ -1,0 +1,74 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash.exe", "-euo", "pipefail", "-c"]
+
+bazel := env("BAZELISK", env("BAZEL", "bazelisk"))
+bzlmod := env("BZLMOD", "false")
+# Auto-detect mode: explicit CI_MODE wins, then nix-shell environment, else bindist.
+mode := env("CI_MODE", if env("IN_NIX_SHELL", "") == "" { "bindist" } else { "nix" })
+
+# List available recipes.
+default:
+    @just --list
+
+# Ensure analysis works for all targets.
+analysis:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{bazel}} build --nobuild ... | (echo "targets: $( wc -l )")
+
+# Run the start script for the selected mode.
+start-script:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{mode}}" in
+      nix)
+        if [[ "{{bzlmod}}" != "true" ]]; then
+          ./tests/run-start-script.sh --use-nix --with-bzlmod={{bzlmod}}
+        else
+          echo "Skipping start script for nix + bzlmod (not supported)."
+        fi
+        ;;
+      bindist)
+        ./tests/run-start-script.sh --use-bindists --with-bzlmod={{bzlmod}}
+        ;;
+      *)
+        echo "Unknown CI_MODE: {{mode}}" >&2
+        exit 2
+        ;;
+    esac
+
+# Run tests for nixpkgs mode.
+test-nix:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{bazel}} build //tests:run-tests
+    # Shutdown Bazel to free up memory
+    # https://github.com/tweag/rules_haskell/issues/2089.
+    {{bazel}} shutdown
+    # Execute the tests dumping out memory/process information before and after each test.
+    RHT_PRINT_MEMORY=true ./bazel-ci-bin/tests/run-tests
+    {{bazel}} coverage //...
+
+# Run tests for bindist mode.
+test-bindist:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Quote the package specifier so that it works on Windows
+    {{bazel}} test "//..."
+    # Test stack_snapshot pinning
+    # NOTE keep in sync with tests/RunTests.hs
+    {{bazel}} run @stackage-pinning-test-unpinned//:pin
+    {{bazel}} build @stackage-pinning-test//:hspec
+
+# Run tests for the selected mode.
+test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{mode}}" in
+      nix) just mode={{mode}} bzlmod={{bzlmod}} test-nix ;;
+      bindist) just mode={{mode}} bzlmod={{bzlmod}} test-bindist ;;
+      *) echo "Unknown CI_MODE: {{mode}}" >&2; exit 2 ;;
+    esac
+
+# CI entrypoint. Uses CI_MODE=nix|bindist (auto-detected from nix-shell when unset) and BZLMOD=true|false.
+ci: analysis start-script test

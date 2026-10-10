@@ -5,11 +5,14 @@ mkShell {
   TMPDIR = "/tmp";
 
   GHC_VERSION = ghcVersion;
+  # Indicates to just/CI recipes that this is a nix-shell environment.
+  CI_MODE = "nix";
 
   # Set UTF-8 local so that run-tests can parse GHC's unicode output.
   LANG = "C.UTF-8";
 
   buildInputs = [
+    just
     go
     nix
     which
