@@ -1,0 +1,24 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash.exe", "-euo", "pipefail", "-c"]
+
+bazel := env("BAZELISK", env("BAZEL", "bazelisk"))
+
+# List available recipes.
+default:
+    @just --list
+
+# Build all targets.
+build:
+    {{bazel}} build //...
+
+# Run all tests.
+test:
+    {{bazel}} test //...
+
+# CI entrypoint.
+ci:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Quote the package specifier so that it works on Windows
+    {{bazel}} build "//..."
+    {{bazel}} test "//..."

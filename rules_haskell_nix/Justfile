@@ -1,0 +1,23 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set windows-shell := ["bash.exe", "-euo", "pipefail", "-c"]
+
+bazel := env("BAZELISK", env("BAZEL", "bazelisk"))
+
+# List available recipes.
+default:
+    @just --list
+
+# Run buildifier format/lint test.
+lint:
+    {{bazel}} test buildifier:buildifier_test
+
+# Build all targets.
+build:
+    {{bazel}} build //...
+
+# Run all tests.
+test:
+    {{bazel}} test //...
+
+# CI entrypoint.
+ci: test

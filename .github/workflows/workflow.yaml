@@ -29,6 +29,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install just
+        uses: extractions/setup-just@e33e0265a09d6d736e2ee1e0eb685ef1de4669ff # v3
+        with:
+          just-version: '1.59.0'
       - uses: tweag/configure-bazel-remote-cache-auth@144b0b915f13a418f5eafe2f68d19564ec136c62 # v0.1.1
         with:
           buildbuddy_api_key: ${{ secrets.BUILDBUDDY_API_KEY }}
@@ -43,18 +47,18 @@ jobs:
           cat >>.bazelrc.local <<EOF
           common --config=ci
           EOF
-      - run: |
-          bazelisk test buildifier:buildifier_test
+      - name: Lint
+        run: just lint
 
   test-nixpkgs:
-    name: Build & Test - Nixpkgs
+    name: Build & Test - Nixpkgs${{ matrix.os && '' }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
         module: [rules_haskell, rules_haskell_nix, rules_haskell_tests]
+        os: [ubuntu-24.04, macos-15]
         bzlmod: [true, false]
         ghc:
           - 9.6.5
@@ -64,7 +68,6 @@ jobs:
           # - 9.14.1
         exclude:
           - module: rules_haskell_nix
-
             bzlmod: false
           # TODO: in a MODULE.bazel file we declare version specific dependencies, would need to use stack snapshot json
           #       and stack config per GHC version
@@ -77,96 +80,26 @@ jobs:
             os: ubuntu-24.04
           - ghc: 9.10.3
             os: macos-15
-    runs-on: ${{ matrix.os }}
-    env:
-      NIX_SHELL_ARGS: --arg docTools false --argstr ghcVersion ${{ matrix.ghc }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/free_disk_space_on_linux
-      - name: Mount Bazel cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/repo-cache
-          key: repo-cache-${{ runner.os }}-nixpkgs-${{ env.cache-version }}
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-        with:
-          nix_path: nixpkgs=./nixpkgs/default.nix
-          extra_nix_config: |
-            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ=
-            extra-substituters = https://cache.iog.io
-      - uses: tweag/configure-bazel-remote-cache-auth@144b0b915f13a418f5eafe2f68d19564ec136c62 # v0.1.1
-        with:
-          buildbuddy_api_key: ${{ secrets.BUILDBUDDY_API_KEY }}
-          bazelrc_path: .bazelrc.auth
-      - uses: ./.github/actions/set_tcp_keepalive_time
-      - uses: extractions/netrc@c3879108aae6b4ed5c4eb60854ae04f06d2f2f68 # v3
-        with:
-          machine: api.github.com
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Configure
-        run: |
-          case ${{ runner.os }} in
-            macOS) BUILD_CONFIG=macos-nixpkgs;;
-            Linux) BUILD_CONFIG=linux-nixpkgs;;
-          esac
-          cat >>.bazelrc.local <<EOF
-          common --config=ci
-          build --config=$BUILD_CONFIG
-          common --enable_bzlmod=${{ matrix.bzlmod }}
-          EOF
-          cp .bazelrc.local rules_haskell_nix
-          cp .bazelrc.local rules_haskell_tests
-      - name: Build & test - rules_haskell
-        if: matrix.module == 'rules_haskell'
-        uses: tweag/run-nix-shell@5d825ec7e0038b6c613f14d523203a2ea49abddb # v0.3.0
-        with:
-          options: ${{ env.NIX_SHELL_ARGS }}
-          run: |
-            bazel test //...
-            bazel build //docs:api_html
-            bazel build //docs:guide_html
-      - name: Build & test - rules_haskell_nix
-        if: matrix.module == 'rules_haskell_nix'
-        uses: tweag/run-nix-shell@5d825ec7e0038b6c613f14d523203a2ea49abddb # v0.3.0
-        with:
-          derivation-path: .
-          options: -I nixpkgs=../nixpkgs/default.nix ${{ env.NIX_SHELL_ARGS }}
-          working-directory: rules_haskell_nix
-          run: bazel test //...
-      - name: Build & test - rules_haskell_tests
-        if: matrix.module == 'rules_haskell_tests'
-        env:
-          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-        uses: tweag/run-nix-shell@5d825ec7e0038b6c613f14d523203a2ea49abddb # v0.3.0
-        with:
-          options: ${{ env.NIX_SHELL_ARGS }} --keep CI --keep BUILDBUDDY_API_KEY
-          working-directory: rules_haskell_tests
-          run: |
-            # ensure analysis works
-            bazel build --nobuild ... | (echo "targets: $( wc -l )")
-            # XXX run start script `--with-bzlmod=true` when supported
-            if ! ${{ matrix.bzlmod }}; then
-              ./tests/run-start-script.sh --use-nix --with-bzlmod=${{ matrix.bzlmod }}
-            fi
-            bazel build //tests:run-tests
-            # Shutdown Bazel to free up memory
-            # https://github.com/tweag/rules_haskell/issues/2089.
-            bazel shutdown
-            # Execute the tests dumping out memory/process information before and after each test.
-            RHT_PRINT_MEMORY=true ./bazel-ci-bin/tests/run-tests
-            bazel coverage //...
+    uses: ./.github/workflows/build-and-test.yaml
+    with:
+      os: ${{ matrix.os }}
+      module: ${{ matrix.module }}
+      bzlmod: ${{ matrix.bzlmod }}
+      nix: true
+      ghc: ${{ matrix.ghc }}
+      cache_version: '0'
+    secrets:
+      BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
 
   test-bindist:
-    name: Build & Test - bindist
+    name: Build & Test - bindist${{ matrix.os && '' }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2022]
         module: [rules_haskell, rules_haskell_tests]
+        os: [ubuntu-24.04, macos-15, windows-2022]
         bzlmod: [true, false]
         ghc:
           - 9.6.5
@@ -188,105 +121,19 @@ jobs:
             os: windows-2022
           - ghc: 9.10.3
             os: windows-2022
-    env:
-      GHC_VERSION: ${{ matrix.ghc }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/free_disk_space_on_linux
-      - name: Mount Bazel cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/repo-cache
-          key: repo-cache-${{ runner.os }}-bindist-${{ env.cache-version }}
-      - uses: tweag/configure-bazel-remote-cache-auth@144b0b915f13a418f5eafe2f68d19564ec136c62 # v0.1.1
-        with:
-          buildbuddy_api_key: ${{ secrets.BUILDBUDDY_API_KEY }}
-          bazelrc_path: .bazelrc.auth
-      - uses: ./.github/actions/set_tcp_keepalive_time
-      - uses: extractions/netrc@c3879108aae6b4ed5c4eb60854ae04f06d2f2f68 # v3
-        with:
-          machine: api.github.com
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Configure
-        shell: bash
-        run: |
-          case "${{ runner.os }},${{ matrix.module }}" in
-            macOS,*) BUILD_CONFIG=macos-bindist;;
-            Linux,*) BUILD_CONFIG=linux-bindist;;
-            Windows,rules_haskell) BUILD_CONFIG=ci-windows-bindist-rules-haskell;;
-            Windows,rules_haskell_tests) BUILD_CONFIG=ci-windows-bindist-rules-haskell-tests;;
-          esac
-          if [[ ${{ runner.os }} == Windows ]]; then
-              output_root_setting="startup --output_user_root=C:/_bzl"
-              # On windows, we use a separate remote cache for bzlmod,
-              # because the c dependency analysis is leaking absolute paths which are different
-              if ${{ matrix.bzlmod }}; then
-                bzlmod_cache_silo_key='build --remote_default_exec_properties=bzlmod-cache-silo-key=bzlmod'
-              else
-                bzlmod_cache_silo_key='build --remote_default_exec_properties=bzlmod-cache-silo-key=workspace'
-              fi
-          else
-              output_root_setting=""
-              bzlmod_cache_silo_key=""
-          fi
-          cat >>.bazelrc.local <<EOF
-          common --config=ci
-          build --config=$BUILD_CONFIG
-          $output_root_setting
-          $bzlmod_cache_silo_key
-          common --enable_bzlmod=${{ matrix.bzlmod }}
-          EOF
-          cp .bazelrc.local rules_haskell_tests
-      - name: Build & test - rules_haskell
-        if: matrix.module == 'rules_haskell'
-        shell: bash
-        run: |
-          # Quote the package specifier so that it works on Windows
-          bazelisk test "//..."
-
-      - name: Build & test - rules_haskell_tests
-        if: matrix.module == 'rules_haskell_tests'
-        shell: bash
-        working-directory: rules_haskell_tests
-        env:
-          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-        run: |
-          # ensure analysis works
-          bazelisk build --nobuild ... | (echo "targets: $( wc -l )")
-          ./tests/run-start-script.sh --use-bindists --with-bzlmod=${{ matrix.bzlmod }}
-          # Quote the package specifier so that it works on Windows
-          bazelisk test "//..."
-          # Test stack_snapshot pinning
-          # NOTE keep in sync with tests/RunTests.hs
-          bazelisk run @stackage-pinning-test-unpinned//:pin
-          bazelisk build @stackage-pinning-test//:hspec
-
-      - name: Collect Logs
-        id: collect_logs
-        if: failure()
-        shell: bash
-        run: |
-          mkdir -p logs
-          if [[ ${{ matrix.module }} == 'rules_haskell_tests' ]]; then
-             dir=rules_haskell_tests
-          else
-             dir=.
-          fi
-          base=$( cd "$dir" ; bazelisk info output_base )
-          find "$base" -mindepth 1 -maxdepth 1 -name "java*.log.*" -print0 | xargs -0rI % cp % logs/
-
-      - name: Upload Logs
-        if: ${{ failure() && steps.collect_logs.conclusion == 'success' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Logs ${{ matrix.os }} ${{ matrix.module }} ${{ matrix.bzlmod }}
-          path: logs
+    uses: ./.github/workflows/build-and-test.yaml
+    with:
+      os: ${{ matrix.os }}
+      module: ${{ matrix.module }}
+      bzlmod: ${{ matrix.bzlmod }}
+      nix: false
+      ghc: ${{ matrix.ghc }}
+      cache_version: '0'
+    secrets:
+      BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
 
   examples-bindist:
-    name: Build & Test Examples - bindist
+    name: Build & Test Examples - bindist${{ matrix.os && '' }}
     permissions:
       contents: read
     strategy:
@@ -301,69 +148,16 @@ jobs:
           # TODO(cb) add full support for Bazel 7
           - os: windows-2022
             bazel: "7.x"
-    env:
-      USE_BAZEL_VERSION: ${{ matrix.bazel }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/free_disk_space_on_linux
-      - name: Mount Bazel cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/repo-cache
-          key: repo-cache-${{ runner.os }}-bindist-${{ env.cache-version }}
-      - uses: tweag/configure-bazel-remote-cache-auth@144b0b915f13a418f5eafe2f68d19564ec136c62 # v0.1.1
-        with:
-          buildbuddy_api_key: ${{ secrets.BUILDBUDDY_API_KEY }}
-          bazelrc_path: .bazelrc.auth
-      - uses: ./.github/actions/set_tcp_keepalive_time
-      - uses: extractions/netrc@c3879108aae6b4ed5c4eb60854ae04f06d2f2f68 # v3
-        with:
-          machine: api.github.com
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Configure
-        shell: bash
-        run: |
-          case "${{ runner.os }}" in
-            macOS) BUILD_CONFIG=macos-bindist;;
-            Linux) BUILD_CONFIG=linux-bindist;;
-            Windows) BUILD_CONFIG=ci-windows-bindist;;
-          esac
-          if [[ ${{ runner.os }} == Windows ]]; then
-              output_root_setting="startup --output_user_root=C:/_bzl"
-              # On windows, we use a separate remote cache for bzlmod,
-              # because the c dependency analysis is leaking absolute paths which are different
-              if ${{ matrix.bzlmod }}; then
-                bzlmod_cache_silo_key='build --remote_default_exec_properties=bzlmod-cache-silo-key=bzlmod'
-              else
-                bzlmod_cache_silo_key='build --remote_default_exec_properties=bzlmod-cache-silo-key=workspace'
-              fi
-          else
-              output_root_setting=""
-              bzlmod_cache_silo_key=""
-          fi
-          cat >>.bazelrc.local <<EOF
-          common --config=ci
-          build --config=$BUILD_CONFIG
-          $output_root_setting
-          $bzlmod_cache_silo_key
-          common --enable_bzlmod=${{ matrix.bzlmod }}
-          EOF
-      - name: Build
-        shell: bash
-        working-directory: examples
-        run: |
-          # Quote the package specifier so that it works on Windows
-          bazelisk build "//..."
-
-      - name: Test
-        shell: bash
-        working-directory: examples
-        run: |
-          # Quote the package specifier so that it works on Windows
-          bazelisk test "//..."
+    uses: ./.github/workflows/build-and-test.yaml
+    with:
+      os: ${{ matrix.os }}
+      module: examples
+      bzlmod: ${{ matrix.bzlmod }}
+      nix: false
+      bazel_version: ${{ matrix.bazel }}
+      cache_version: '0'
+    secrets:
+      BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
 
   all_ci_tests:
     runs-on: ubuntu-24.04

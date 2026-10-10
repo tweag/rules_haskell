@@ -1,7 +1,7 @@
-{ pkgs ? import ./nixpkgs { }
-, docTools ? true
-, ghcVersion ? "9.6.5"
-,
+{
+  pkgs ? import ./nixpkgs { },
+  docTools ? true,
+  ghcVersion ? "9.6.5",
 }:
 
 with pkgs;
@@ -17,10 +17,17 @@ mkShell {
 
   GHC_VERSION = ghcVersion;
 
+  # use bazel directly, not bazelisk
+  BAZEL = "bazel";
+
+  # Indicates to just/CI recipes that this is a nix-shell environment.
+  CI_MODE = "nix";
+
   # Set UTF-8 local so that run-tests can parse GHC's unicode output.
   LANG = "C.UTF-8";
 
   buildInputs = [
+    just
     go
     nix
     which
