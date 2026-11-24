@@ -305,6 +305,7 @@ rm -f
         repl_ghci_args = ctx.attr.repl_ghci_args,
         cabalopts = ctx.attr.cabalopts,
         locale = repr(locale),
+        linker = repr(ctx.attr.linker) if ctx.attr.linker else None,
     )
 
     is_clang = ctx.path(paths.join(unpack_dir, "mingw", "bin", "clang.exe")).exists
@@ -334,6 +335,7 @@ _ghc_bindist = repository_rule(
         "haddock_flags": attr.string_list(),
         "repl_ghci_args": attr.string_list(),
         "cabalopts": attr.string_list(),
+        "linker": attr.string(),
         "dist": attr.string_dict(
             doc = "Select a specific `dist` of a GHC binary tarball (e.g. deb10, alpine312) for a platform",
         ),
@@ -473,6 +475,7 @@ def ghc_bindist(
         repl_ghci_args = None,
         cabalopts = None,
         locale = None,
+        linker = None,
         register = True,
         **kwargs):
     """Create a new repository from binary distributions of GHC.
@@ -508,6 +511,7 @@ def ghc_bindist(
       repl_ghci_args: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-repl_ghci_args)
       cabalopts: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-cabalopts)
       locale: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-locale)
+      linker: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-linker)
       register: Whether to register the toolchains (must be set to False if bzlmod is enabled)
     """
     if compiler_flags:
@@ -542,6 +546,7 @@ def ghc_bindist(
         cabalopts = cabalopts,
         target = target,
         locale = locale,
+        linker = linker,
         **extra_attrs
     )
     _ghc_bindist_toolchain(
@@ -573,6 +578,7 @@ def haskell_register_ghc_bindists(
         repl_ghci_args = None,
         cabalopts = None,
         locale = None,
+        linker = None,
         register = True,
         targets = _GHC_AVAILABLE_TARGETS,
         **kwargs):
@@ -587,6 +593,7 @@ def haskell_register_ghc_bindists(
       repl_ghci_args: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-repl_ghci_args)
       cabalopts: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-cabalopts)
       locale: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-locale)
+      linker: [see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-linker)
       register: Whether to register the toolchains (must be set to False if bzlmod is enabled)
       targets: A list of target platforms to generate bindists for, e.g. `["linux_amd64", "windows_amd64"]` (default: all)
     """
@@ -606,6 +613,7 @@ def haskell_register_ghc_bindists(
             repl_ghci_args = repl_ghci_args,
             cabalopts = cabalopts,
             locale = locale,
+            linker = linker,
             register = register,
             **kwargs
         )

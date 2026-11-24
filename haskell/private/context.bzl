@@ -15,7 +15,18 @@ def append_to_path(env, is_windows, path_list):
         else:
             env["PATH"] = join_path_list(is_windows, path_list)
 
-def haskell_context(ctx, attr = None):
+def haskell_context(ctx, attr = None, linker = None):
+    """Create the HaskellContext.
+
+    Args:
+      ctx: Rule context.
+      attr: The attributes of the rule, `ctx.attr` by default.
+      linker: The result of `haskell_linker_info` for the linker of this
+        target, if it overrides the one of the toolchain.
+
+    Returns:
+      HaskellContext.
+    """
     toolchain = ctx.toolchains["@rules_haskell//haskell:toolchain"]
 
     if not attr:
@@ -77,6 +88,7 @@ def haskell_context(ctx, attr = None):
             fully_static_link = "fully_static_link" in ctx.features,
         ),
         tools_config = toolchain.tools_config,
+        linker = linker or toolchain.linker,
     )
 
 def render_env(env):

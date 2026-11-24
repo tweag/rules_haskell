@@ -32,6 +32,7 @@ load(":private/context.bzl", "haskell_context")
 load(":private/dependencies.bzl", "gather_dep_info")
 load(":private/expansions.bzl", "haskell_library_expand_make_variables")
 load(":private/java.bzl", "java_interop_info")
+load(":private/linker.bzl", "haskell_linker_info")
 load(":private/list.bzl", "list")
 load(":private/mode.bzl", "is_profiling_enabled")
 load(
@@ -157,7 +158,10 @@ def is_main_as_haskell_module(modules, main_function):
     return False
 
 def _haskell_binary_common_impl(ctx, is_test):
-    hs = haskell_context(ctx)
+    hs = haskell_context(
+        ctx,
+        linker = haskell_linker_info(ctx, ctx.attr.linker, ctx.label.name + "_linker"),
+    )
     deps = ctx.attr.deps + ctx.attr.narrowed_deps
     dep_info = gather_dep_info(ctx.attr.name, ctx.attr.deps)
     all_deps_info = gather_dep_info(ctx.attr.name, deps)
@@ -407,7 +411,10 @@ def _haskell_binary_common_impl(ctx, is_test):
     ]
 
 def haskell_library_impl(ctx):
-    hs = haskell_context(ctx)
+    hs = haskell_context(
+        ctx,
+        linker = haskell_linker_info(ctx, ctx.attr.linker, ctx.label.name + "_linker"),
+    )
     deps = ctx.attr.deps + ctx.attr.exports + ctx.attr.narrowed_deps
     dep_info = gather_dep_info(ctx.attr.name, ctx.attr.deps + ctx.attr.exports)
     narrowed_deps_info = gather_dep_info(ctx.attr.name, ctx.attr.narrowed_deps)

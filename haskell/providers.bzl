@@ -41,6 +41,7 @@ HaskellCabalArgsInfo = provider(
         "ignore_setup": "True if this package contains a \"Setup.hs\" that isn't a cabal Setup module.",
         "static_binary": "True if this package should build a (haskell) static binary. Default is True.",
         "with_haddock": "True if haddock docs should be generated.",
+        "linker": "The linker for this package, see haskell/private/linker.bzl, or None.",
     },
 )
 

@@ -29,6 +29,7 @@ load(
     "HaskellImportHack",
     "HaskellToolchainLibraries",
 )
+load(":private/linker.bzl", "haskell_linker_info")
 load(
     ":private/path_utils.bzl",
     "get_dynamic_hs_lib_name",
@@ -83,7 +84,15 @@ def _run_ghc(
 
     # XXX: We should also tether Bazel's CC toolchain to GHC's, so that we can properly mix Bazel-compiled
     # C libraries with Haskell targets.
-    args.add_all(ghc_cc_program_args(hs, cc.tools.cc.executable.path, cc.tools.ld))
+    args.add_all(ghc_cc_program_args(
+        hs,
+        cc.tools.cc.executable.path,
+        cc.tools.ld,
+        hs.linker.dir if hs.linker else None,
+    ))
+    if hs.linker:
+        tools.append(hs.linker.files_to_run)
+        inputs = depset(transitive = [inputs, hs.linker.files])
 
     compile_flags_file = hs.actions.declare_file("compile_flags_%s_%s_%s" % (hs.name, extra_name, mnemonic))
     extra_args_file = hs.actions.declare_file("extra_args_%s_%s_%s" % (hs.name, extra_name, mnemonic))
@@ -430,6 +439,8 @@ def _haskell_toolchain_impl(ctx):
     cc_wrapper_info = ctx.attr._cc_wrapper[DefaultInfo]
     cc_wrapper_files_to_run = cc_wrapper_info.files_to_run
 
+    linker = haskell_linker_info(ctx, ctx.attr.linker, ctx.label.name + "_linker")
+
     if ctx.attr.asterius_binaries:
         tools_config = asterius_tools_config(
             exec_cc_toolchain = ctx.attr._exec_cc_toolchain[cc_common.CcToolchainInfo],
@@ -467,6 +478,7 @@ def _haskell_toolchain_impl(ctx):
                 as_tool = cc_wrapper_files_to_run,
                 runfiles = cc_wrapper_info.default_runfiles,
             ),
+            linker = linker,
             mode = ctx.var["COMPILATION_MODE"],
             actions = struct(
                 compile_binary = compile_binary,
@@ -536,6 +548,11 @@ common_attrs = {
         allow_single_file = True,
     ),
     "asterius_binaries": attr.label(),
+    "linker": attr.label(
+        cfg = "exec",
+        executable = True,
+        doc = "The linker to use instead of the default one of the C compiler. See `haskell_toolchain`.",
+    ),
     "_cc_wrapper": attr.label(
         cfg = "exec",
         default = Label("@rules_haskell//haskell:cc_wrapper"),
@@ -610,6 +627,7 @@ def haskell_toolchain(
         haddock_flags = [],
         cabalopts = [],
         locale_archive = None,
+        linker = None,
         **kwargs):
     """Declare a compiler toolchain.
 
@@ -665,6 +683,17 @@ def haskell_toolchain(
         Use `--haddock-option=--optghc=OPT` if haddock generation requires additional compiler flags.
       locale_archive: Label pointing to the locale archive file to use.\\
         Linux-specific and mostly useful on NixOS.
+      linker: Label of an executable to use as the linker, instead of the one that the C compiler
+        picks by default, e.g. `@mold//:mold`. It is built for the execution platform.\\
+        It applies to everything that GHC links through the C compiler: executables, shared
+        libraries, and the temporary shared libraries that GHC links when it compiles Template
+        Haskell splices or loads code in GHCi. It also applies to `hsc2hs`, to Cabal packages,
+        to `haskell_doctest`, and to the REPL. It does not apply to `haskell_doc`, to `runghc`
+        (including Cabal `Setup.hs` scripts), or to merging objects with `ld -r` (`-pgmlm`).\\
+        The C compiler finds it through a `-B` flag, under the names `ld`, `ld.bfd`, `ld.gold`,
+        `ld.lld` and `ld.mold`, so it also takes precedence over a `-fuse-ld` flag that selects
+        one of these, e.g. from the link flags of the C++ toolchain. Tested with GCC on Linux.\\
+        The `linker` attribute of the Haskell rules, and of `haskell_cabal_args`, overrides it.
       **kwargs: Common rule attributes. See [Bazel documentation](https://docs.bazel.build/versions/master/be/common-definitions.html#common-attributes).
 
     """
@@ -685,6 +714,7 @@ def haskell_toolchain(
         repl_ghci_args = corrected_ghci_args,
         haddock_flags = haddock_flags,
         cabalopts = cabalopts,
+        linker = linker,
         is_darwin = select({
             "@rules_haskell//haskell/platforms:darwin": True,
             "//conditions:default": False,
@@ -712,6 +742,7 @@ def rules_haskell_toolchains(
         repl_ghci_args = None,
         cabalopts = None,
         locale = None,
+        linker = None,
         **kwargs):
     """Register GHC binary distributions for all platforms as toolchains.
 
@@ -728,6 +759,12 @@ def rules_haskell_toolchains(
       locale: Locale that will be set during compiler
         invocations. Default: C.UTF-8 (en_US.UTF-8 on MacOS)
       ghcopts: A collection of flags that will be passed to GHC on every invocation.
+      linker: The linker to use, see the `linker` attribute of
+        [haskell_toolchain](#haskell_toolchain-linker). In a `WORKSPACE` file, it must be a label
+        with a repository name, such as `@mold//:mold`. The target must be visible to the
+        repositories that rules_haskell generates, e.g. public. It applies to the toolchains of all
+        platforms. With the `haskell_toolchains` module extension, use the `bindist` tag to set
+        it for one platform only.
 
     """
     if compiler_flags:
@@ -740,6 +777,7 @@ def rules_haskell_toolchains(
         repl_ghci_args = repl_ghci_args,
         cabalopts = cabalopts,
         locale = locale,
+        linker = linker,
         **kwargs
     )
 

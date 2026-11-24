@@ -103,6 +103,10 @@ _haskell_common_attrs = {
         executable = True,
         cfg = "exec",
     ),
+    "linker": attr.label(
+        executable = True,
+        cfg = "exec",
+    ),
 }
 
 def _mk_binary_rule(**kwargs):
@@ -250,6 +254,7 @@ def haskell_binary(
         non_default_plugins = [],
         tools = [],
         worker = None,
+        linker = None,
         linkstatic = True,
         main_function = "Main.main",
         main_file = None,
@@ -317,6 +322,7 @@ def haskell_binary(
       non_default_plugins: Like `plugins` but doesn't pass `-fplugin=...` to modules by default.
       tools: Extra tools needed at compile-time, like preprocessors.
       worker: Experimental. Worker binary employed by Bazel's persistent worker mode. See [use-cases documentation](https://rules-haskell.readthedocs.io/en/latest/haskell-use-cases.html#persistent-worker-mode-experimental).
+      linker: The linker to use for this target, instead of the one of the toolchain. See the `linker` attribute of [haskell_toolchain](toolchain.html#haskell_toolchain-linker).
       linkstatic: Link dependencies statically wherever possible. Some system libraries may still be linked dynamically, as are libraries for which there is no static library. So the resulting executable will still be dynamically linked, hence only mostly static.
       main_function: A function with type `IO _`, either the qualified name of a function from any module or the bare name of a function from a `Main` module. It is also possible to give the qualified name of any module exposing a `main` function.
       main_file: The source file that defines the `Main` module or the module containing `main_function`.
@@ -343,6 +349,7 @@ def haskell_binary(
         non_default_plugins = non_default_plugins,
         tools = tools,
         worker = worker,
+        linker = linker,
         linkstatic = linkstatic,
         main_function = main_function,
         main_file = main_file,
@@ -395,6 +402,7 @@ def haskell_test(
         non_default_plugins = [],
         tools = [],
         worker = None,
+        linker = None,
         linkstatic = True,
         main_function = "Main.main",
         main_file = None,
@@ -452,6 +460,7 @@ def haskell_test(
       non_default_plugins: Like `plugins` but doesn't pass `-fplugin=...` to modules by default.
       tools: Extra tools needed at compile-time, like preprocessors.
       worker: Experimental. Worker binary employed by Bazel's persistent worker mode. See [use-cases documentation](https://rules-haskell.readthedocs.io/en/latest/haskell-use-cases.html#persistent-worker-mode-experimental).
+      linker: The linker to use for this target, instead of the one of the toolchain. See the `linker` attribute of [haskell_toolchain](toolchain.html#haskell_toolchain-linker).
       linkstatic: Link dependencies statically wherever possible. Some system libraries may still be linked dynamically, as are libraries for which there is no static library. So the resulting executable will still be dynamically linked, hence only mostly static.
       main_function: A function with type `IO _`, either the qualified name of a function from any module or the bare name of a function from a `Main` module. It is also possible to give the qualified name of any module exposing a `main` function.
       main_file: The source file that defines the `Main` module or the module containing `main_function`.
@@ -490,6 +499,7 @@ def haskell_test(
         non_default_plugins = non_default_plugins,
         tools = tools,
         worker = worker,
+        linker = linker,
         linkstatic = linkstatic,
         main_function = main_function,
         main_file = main_file,
@@ -528,6 +538,7 @@ def haskell_library(
         non_default_plugins = [],
         tools = [],
         worker = None,
+        linker = None,
         hidden_modules = [],
         reexported_modules = {},
         exports = [],
@@ -587,6 +598,7 @@ def haskell_library(
       non_default_plugins: Like `plugins` but doesn't pass `-fplugin=...` to modules by default.
       tools: Extra tools needed at compile-time, like preprocessors.
       worker: Experimental. Worker binary employed by Bazel's persistent worker mode. See [use-cases documentation](https://rules-haskell.readthedocs.io/en/latest/haskell-use-cases.html#persistent-worker-mode-experimental).
+      linker: The linker to use for this target, instead of the one of the toolchain. See the `linker` attribute of [haskell_toolchain](toolchain.html#haskell_toolchain-linker).
       hidden_modules: Modules that should be unavailable for import by any Haskell module outside of this library.
       reexported_modules: A dictionary mapping dependencies to module reexports that should be available for import by dependencies.
       exports: A list of other haskell libraries that will be transparently added as a dependency to every downstream rule
@@ -619,6 +631,7 @@ def haskell_library(
         non_default_plugins = non_default_plugins,
         tools = tools,
         worker = worker,
+        linker = linker,
         hidden_modules = hidden_modules,
         reexported_modules = reexported_modules,
         exports = exports,

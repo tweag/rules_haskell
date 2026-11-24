@@ -191,13 +191,15 @@ def cc_interop_info(ctx, override_cc_toolchain = None):
         setup_libraries = setup_libraries,
     )
 
-def ghc_cc_program_args(hs, cc, ld):
+def ghc_cc_program_args(hs, cc, ld, linker_dir = None):
     """Returns the -pgm* flags required to override cc.
 
     Args:
       hs: HaskellContext
       cc: string, path to the C compiler (cc_wrapper).
-      ld: string, path to the linker (ld).
+      ld: string, path to the linker (ld) for merging objects (`-pgmlm`).
+      linker_dir: string, path to the `dir` of `haskell_linker_info`, or `None`.
+        The C compiler links with the linker in this directory.
 
     Returns:
       list of string, GHC arguments.
@@ -239,6 +241,11 @@ def ghc_cc_program_args(hs, cc, ld):
             "-optlm",
             "-r",
         ])
+
+    # See haskell/private/linker.bzl, also for why this comes before the link
+    # flags of the C++ toolchain.
+    if linker_dir:
+        args.append("-optl-B" + linker_dir)
     return args
 
 def _transitive_libraries_from_attr(ctx, attr_name):

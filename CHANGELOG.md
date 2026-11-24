@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+* A `linker` attribute to choose the linker, e.g. `@mold//:mold`.  For all
+  targets, set it on `haskell_toolchain`, `rules_haskell_toolchains`, or the
+  `bindists`/`bindist` tags of the `haskell_toolchains` module extension.  For
+  some targets, set it on `haskell_library`, `haskell_binary`, `haskell_test`
+  or `haskell_cabal_args`; for `stack_snapshot` packages, use a
+  `haskell_cabal_args` target in `components_args`.  It also applies when GHC
+  links temporary libraries to run Template Haskell splices.
+
 ## [1.0] 2024-09-23
 
 [1.0]: https://github.com/tweag/rules_haskell/compare/v0.19...v1.0
