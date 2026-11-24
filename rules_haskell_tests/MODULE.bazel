@@ -145,6 +145,7 @@ use_repo(
 )
 
 register_toolchains(
+    "@all_nix_cc_toolchains//:all",
     "@nixpkgs_config_cc_toolchains//:all",
     "@nixpkgs_go_sdk_toolchains//:all",
     "@linux_amd64_asterius-toolchain//:toolchain",
@@ -335,12 +336,17 @@ nix_haskell_toolchains = use_extension(
 nix_haskell_toolchains.new(
     attribute_path = "",
     cabalopts = test_cabalopts,
+    cc_toolchain = True,
     ghcopts = test_ghcopts,
     haddock_flags = test_haddock_flags,
     nix_file_content = "with import <nixpkgs> {{}}; haskell.packages.ghc{}.ghc".format(test_ghc_version.replace(".", "")),
     repl_ghci_args = test_repl_ghci_args,
     repository = "@nixpkgs_default",
     version = test_ghc_version,
+)
+use_repo(
+    nix_haskell_toolchains,
+    "all_nix_cc_toolchains",
 )
 
 stack_snapshot = use_extension(
