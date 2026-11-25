@@ -264,7 +264,7 @@ haskell_toolchains = use_extension(
     "haskell_toolchains",
 )
 
-test_ghc_version = "9.6.5"
+test_ghc_version = "9.6.7"
 
 test_ghcopts = [
     "-XStandaloneDeriving",  # Flag used at compile time
@@ -360,7 +360,8 @@ use_repo(
     "stackage-unpinned",
 )
 
-stack_snapshot.snapshot(local_snapshot = "//:stackage_snapshot.yaml")
+stack_snapshot.snapshot(local_snapshot = "//:stackage_snapshot_{}.yaml".format(test_ghc_version))
+stack_snapshot.stack_snapshot_json(label = "//:stackage_snapshot_{}.json".format(test_ghc_version))
 stack_snapshot.package(
     name = "ghc-paths",
     vendored = "@rules_haskell//tools/ghc-paths",
@@ -425,6 +426,36 @@ stack_snapshot.package(
 stack_snapshot.package(
     name = "polysemy",
     setup_deps = ["@stackage//:cabal-doctest"],
+)
+
+[
+    stack_snapshot.package(
+        name = package,
+    )
+    for package in [
+        "bifunctors",
+        "call-stack",
+        "c2hs",
+        "doctest",
+        "HUnit",
+        "happy",
+        "hspec",
+        "hspec-core",
+        "hspec-discover",
+        "hspec-expectations",
+        "proto-lens-runtime",
+        "quickcheck-io",
+        "transformers-compat",
+        "type-errors",
+    ]
+]
+
+# foldable1-classes-compat is just empty for GHC >= 9.6
+stack_snapshot.package(
+    name = "foldable1-classes-compat",
+    components_args = {
+        "lib": "@rules_haskell//haskell/cabal:empty_library",
+    },
 )
 stack_snapshot.package(
     name = "attoparsec",
