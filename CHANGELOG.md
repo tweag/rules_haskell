@@ -14,8 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
-* Link Haskell libraries into `cc_binary` targets with `-Wl,-no-pie` on ELF platforms.
-  This avoids dynamic relocation errors when a CC toolchain defaults to PIE links.
+* Link GHC-installed static Haskell libraries into `cc_binary` targets with
+  `-Wl,-no-pie` on ELF platforms. This avoids dynamic relocation errors when a
+  CC toolchain defaults to PIE links.
 
 ## [1.0] 2024-09-23
 
