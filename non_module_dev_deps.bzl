@@ -1,6 +1,5 @@
 """ External repositories for the CI that need to be shared between WORKSPACE and MODULE.bazel files """
 
-load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 load(
     "@rules_haskell//:constants.bzl",
     _default_ghc_version = "test_ghc_version",
@@ -61,14 +60,6 @@ def repositories(*, bzlmod):
     starlarkified_local_repository(
         name = "examples-arm",
         path = "examples/arm",
-    )
-
-    # no modules are provided at the moment for buildifier
-    http_archive(
-        name = "com_github_bazelbuild_buildtools",
-        sha256 = "53119397bbce1cd7e4c590e117dcda343c2086199de62932106c80733526c261",
-        strip_prefix = "buildtools-8.2.1",
-        urls = ["https://github.com/bazelbuild/buildtools/archive/v8.2.1.tar.gz"],
     )
 
     nixpkgs_local_repository(

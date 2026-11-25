@@ -154,9 +154,34 @@ go_rules_dependencies()
 
 go_register_toolchains(version = "1.20.2")
 
-load("@com_github_bazelbuild_buildtools//buildifier:deps.bzl", "buildifier_dependencies")
+# Declared before `bazel_starlib_dependencies()`, which otherwise declares
+# `buildifier_prebuilt` 8.2.1.
+http_archive(
+    name = "buildifier_prebuilt",
+    sha256 = "d0004ae4e5870080857babf335fc0204181915276c28a0a598529e5541cb8ad9",
+    urls = [
+        "https://github.com/keith/buildifier-prebuilt/releases/download/10.2.0/buildifier-prebuilt.10.2.0.tar.gz",
+    ],
+)
 
-buildifier_dependencies()
+load("@buildifier_prebuilt//:deps.bzl", "buildifier_prebuilt_deps")
+
+buildifier_prebuilt_deps()
+
+load("@buildifier_prebuilt//:defs.bzl", "buildifier_prebuilt_register_toolchains")
+
+buildifier_prebuilt_register_toolchains()
+
+# The rules of `buildifier_prebuilt` load `@platforms//host:constraints.bzl`,
+# which needs the `host_platform` repository.  Newer Bazel versions define it
+# in WORKSPACE mode, but Bazel 7.1.0 does not.
+load("@bazel_tools//tools/build_defs/repo:utils.bzl", "maybe")
+load("@platforms//host:extension.bzl", "host_platform_repo")
+
+maybe(
+    host_platform_repo,
+    name = "host_platform",
+)
 
 http_archive(
     name = "cgrindel_bazel_starlib",

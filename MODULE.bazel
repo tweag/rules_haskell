@@ -210,6 +210,12 @@ register_toolchains(
     dev_dependency = True,
 )
 
+bazel_dep(
+    name = "buildifier_prebuilt",
+    version = "10.2.0",
+    dev_dependency = True,
+)
+
 # For buildifier
 bazel_dep(
     name = "rules_go",
@@ -220,7 +226,6 @@ bazel_dep(
 
 use_repo(
     non_module_dev_deps,
-    "com_github_bazelbuild_buildtools",
     "nixpkgs_go_sdk_toolchains",
 )
 
