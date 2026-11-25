@@ -284,6 +284,15 @@ def _haskell_toolchain_libraries(ctx, libraries):
                 if with_threaded:
                     libs["ffi"]["static"] = libs["Cffi_thr"]["static"]
                 libs.pop("Cffi_thr")
+        # GHC package libraries are compiled without -fPIC on ELF platforms.
+        # CC consumers must link them into non-PIE executables, just like the
+        # GHC link path does. See Note [No PIE when linking] in actions/link.bzl.
+        # Use -Wl,-no-pie rather than -no-pie, because GCC mishandles the latter
+        # when it appears after -shared (https://gcc.gnu.org/PR77464).
+        linkopts = list(target[HaskellImportHack].linkopts)
+        if not ctx.attr.is_darwin and not ctx.attr.is_windows:
+            linkopts.append("-Wl,-no-pie")
+
         linker_inputs = [
             cc_common.create_linker_input(
                 owner = ctx.label,
@@ -299,7 +308,7 @@ def _haskell_toolchain_libraries(ctx, libraries):
                     )
                     for lib in libs.values()
                 ]),
-                user_link_flags = depset(direct = target[HaskellImportHack].linkopts),
+                user_link_flags = depset(direct = linkopts),
             ),
         ]
         compilation_context = cc_common.create_compilation_context(

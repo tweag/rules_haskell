@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   configures a Nixpkgs CC toolchain from the compiler that the selected GHC was built with.
   The generated toolchains are registered through `@all_nix_cc_toolchains//:all`.
 
+### Fixed
+
+* Link Haskell libraries into `cc_binary` targets with `-Wl,-no-pie` on ELF platforms.
+  This avoids dynamic relocation errors when a CC toolchain defaults to PIE links.
+
 ## [1.0] 2024-09-23
 
 [1.0]: https://github.com/tweag/rules_haskell/compare/v0.19...v1.0

@@ -696,6 +696,13 @@ def haskell_library_impl(ctx):
         requested_features = ctx.features,
         unsupported_features = ctx.disabled_features,
     )
+    # Haskell static libraries are compiled without -fPIC on ELF platforms.
+    # CC consumers must link them into non-PIE executables, just like the GHC
+    # link path does. See Note [No PIE when linking] in actions/link.bzl.
+    # Use -Wl,-no-pie rather than -no-pie, because GCC mishandles the latter
+    # when it appears after -shared (https://gcc.gnu.org/PR77464).
+    cc_linker_flags = [] if hs.toolchain.is_darwin or hs.toolchain.is_windows else ["-Wl,-no-pie"]
+
     if dynamic_library or static_library:
         linker_inputs = [
             cc_common.create_linker_input(
@@ -710,6 +717,7 @@ def haskell_library_impl(ctx):
                         cc_toolchain = cc_toolchain,
                     ),
                 ]),
+                user_link_flags = depset(direct = cc_linker_flags),
             ),
         ]
     else:
