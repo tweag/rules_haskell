@@ -1,4 +1,4 @@
-resolver: nightly-2024-10-10
+resolver: lts-23.28
 
 packages:
  - ghcide-2.9.0.0
