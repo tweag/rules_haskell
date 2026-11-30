@@ -1,7 +1,7 @@
-{
-  pkgs ? import ./nixpkgs { },
-  docTools ? true,
-  ghcVersion ? "9.6.5",
+{ pkgs ? import ./nixpkgs { }
+, docTools ? true
+, ghcVersion ? "9.6.5"
+,
 }:
 
 with pkgs;
@@ -26,7 +26,7 @@ mkShell {
     which
     perl
     python3
-    jdk11
+    jdk17_headless
     # For stack_install.
     stack
     # Needed for ghcide which expects ghc in PATH.
