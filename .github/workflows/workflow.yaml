@@ -62,8 +62,6 @@ jobs:
           #       and stack config per GHC version
           - ghc: 9.8.2
             bzlmod: true
-          - ghc: 9.6.5
-            bzlmod: true
           - ghc: 9.10.3
             bzlmod: true
           # GHC 9.10.3 not available in current nixpkgs pin (2024-07-02)
@@ -168,8 +166,6 @@ jobs:
           # TODO: in a MODULE.bazel file we declare version specific dependencies, would need to use stack snapshot json
           #       and stack config per GHC version
           - ghc: 9.8.2
-            bzlmod: true
-          - ghc: 9.6.5
             bzlmod: true
           - ghc: 9.10.3
             bzlmod: true
