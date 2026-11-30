@@ -29,7 +29,7 @@ bazel_dep(
 )
 bazel_dep(
     name = "rules_python",
-    version = "0.21.0",
+    version = "0.40.0",
 )
 bazel_dep(
     name = "rules_nixpkgs_go",
@@ -61,7 +61,7 @@ bazel_dep(
 )
 bazel_dep(
     name = "rules_java",
-    version = "7.4.0",
+    version = "8.5.1",
 )
 bazel_dep(
     name = "rules_nodejs",
@@ -77,11 +77,11 @@ bazel_dep(
 )
 bazel_dep(
     name = "rules_proto",
-    version = "6.0.2",
+    version = "7.0.2",
 )
 bazel_dep(
     name = "protobuf",
-    version = "28.3",
+    version = "29.0-rc3",
     repo_name = "com_google_protobuf",
 )
 single_version_override(
@@ -99,11 +99,11 @@ bazel_dep(
 
 bazel_dep(
     name = "rules_bazel_integration_test",
-    version = "0.34.0",
+    version = "0.32.0",
     dev_dependency = True,
 )
 
-bazel_dep(name = "cgrindel_bazel_starlib", version = "0.27.0")
+bazel_dep(name = "cgrindel_bazel_starlib", version = "0.21.0")
 bazel_dep(name = "rules_shell", version = "0.10.0")
 
 ghc_version = use_extension("@rules_haskell//extensions:ghc_version.bzl", "ghc_default_version")
@@ -240,7 +240,7 @@ use_repo(
 # Java dependencies for the //tests/java_classpath test
 bazel_dep(
     name = "rules_jvm_external",
-    version = "5.3",
+    version = "6.3",
 )
 
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
