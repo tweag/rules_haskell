@@ -18,6 +18,10 @@ common --incompatible_require_linker_input_cc_api
 common --incompatible_disallow_empty_glob=true
 common --experimental_cc_shared_library
 
+# Use C++ 17
+build --host_cxxopt=-std=c++17
+build --cxxopt=-std=c++17
+
 # explicitly disable sandboxing exclusive tests (it was false in Bazel 6, but is true in Bazel 7+)
 # (otherise this causes some integration tests to fail)
 common --noincompatible_exclusive_test_sandboxed
