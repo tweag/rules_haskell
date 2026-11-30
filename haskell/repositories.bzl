@@ -156,11 +156,9 @@ def rules_haskell_dependencies():
     maybe(
         http_archive,
         name = "com_google_protobuf",
-        sha256 = "7e7eaf580ec77f1a392ff1ab1013c13d3b04a6716f002f697f67f3c1113f0530",
+        sha256 = "9ce44c3890ee93f8f403db2198ebd711fcf8beae3d13f18a36f5bc1458748f40",
         strip_prefix = "protobuf-36.2",
-        urls = [
-            "https://github.com/protocolbuffers/protobuf/archive/refs/tags/v36.2.tar.gz",
-        ],
+        url = "https://github.com/protocolbuffers/protobuf/releases/download/v36.2/protobuf-36.2.bazel.tar.gz",
     )
     maybe(
         http_archive,
