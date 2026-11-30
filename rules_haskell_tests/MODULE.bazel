@@ -99,11 +99,11 @@ bazel_dep(
 
 bazel_dep(
     name = "rules_bazel_integration_test",
-    version = "0.37.1",
+    version = "0.34.0",
     dev_dependency = True,
 )
 
-bazel_dep(name = "cgrindel_bazel_starlib", version = "0.30.0")
+bazel_dep(name = "cgrindel_bazel_starlib", version = "0.27.0")
 bazel_dep(name = "rules_shell", version = "0.10.0")
 
 ghc_version = use_extension("@rules_haskell//extensions:ghc_version.bzl", "ghc_default_version")
@@ -212,7 +212,7 @@ local_path_override(
 # Go setup for buildifieR
 bazel_dep(
     name = "rules_go",
-    version = "0.63.0",
+    version = "0.56.1",
     repo_name = "io_bazel_rules_go",
 )
 
@@ -223,7 +223,7 @@ go_sdk.download(
 
 bazel_dep(
     name = "gazelle",
-    version = "0.54.0",
+    version = "0.47.0",
 )
 
 go_deps = use_extension("@gazelle//:extensions.bzl", "go_deps")
