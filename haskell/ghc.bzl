@@ -1,5 +1,5 @@
 # If you change this, change stackage's version in the start script
 # (see stackage.org).
 
-# Currently, we are using GHC 9.2.x as default.
-DEFAULT_GHC_VERSION = "9.4.8"
+# Currently, we are using GHC 9.6.x as default.
+DEFAULT_GHC_VERSION = "9.6.5"
