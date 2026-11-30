@@ -253,7 +253,7 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
     # Elsewhere this is the identity: the install dirs are children of pkgroot.
     def install_dir(path):
         return os.path.join(install_root, os.path.basename(path))
-    windows_install_args = [
+    install_args = [
         "--libexecdir=" + os.path.join(install_root, "$libname"),
         "--sysconfdir=" + os.path.join(install_root, "etc"),
     ] if is_windows else []
@@ -359,7 +359,7 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
         "--package-db=clear", \
         "--package-db=global", \
         ] + \
-        windows_install_args + \
+        install_args + \
         extra_args + \
         path_args +\
         [ "--package-db=" + package_database ], # This arg must come last.
