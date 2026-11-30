@@ -24,16 +24,6 @@ bazel_dep(
     version = "27.0",
     repo_name = "com_google_protobuf",
 )
-
-# workaround build problems on Windows
-single_version_override(
-    module_name = "protobuf",
-    patch_strip = 1,
-    # see https://github.com/protocolbuffers/protobuf/issues/16844
-    # TODO: remove for protobuf version >= 31.0
-    patches = ["//haskell:private/com_google_protobuf-protoc-dbghlp.diff"],
-)
-
 bazel_dep(
     name = "rules_cc",
     version = "0.0.15",
