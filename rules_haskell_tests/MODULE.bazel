@@ -209,7 +209,7 @@ local_path_override(
     path = "tests/bzlmod_runfiles/other_module",
 )
 
-# Go setup for buildifieR
+# Go setup for buildifier
 bazel_dep(
     name = "rules_go",
     version = "0.56.1",
