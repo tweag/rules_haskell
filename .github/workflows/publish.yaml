@@ -15,6 +15,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: release
+          persist-credentials: false
       - name: Configure git
         run: |
           git config user.name github-actions
@@ -45,6 +46,8 @@ jobs:
         run: |
           if ! git diff --exit-code ; then
             git add start docs/haskell-use-cases.rst
-            git commit -m "Update rules_haskell in start script and docs to version ${{ steps.latest.outputs.version }}"
+            git commit -m "Update rules_haskell in start script and docs to version ${STEPS_LATEST_OUTPUTS_VERSION}"
             git push
           fi
+        env:
+          STEPS_LATEST_OUTPUTS_VERSION: ${{ steps.latest.outputs.version }}
