@@ -41,6 +41,31 @@ http_archive(
     url = "https://github.com/bazelbuild/rules_proto/releases/download/6.0.2/rules_proto-6.0.2.tar.gz",
 )
 
+# bazel_features's own repos, needed by rules_cc's compatibility_proxy setup below.
+load("@bazel_features//:deps.bzl", "bazel_features_deps")
+
+bazel_features_deps()
+
+# rules_proto expects bazel_features under this name (matches MODULE.bazel's repo_name remap).
+http_archive(
+    name = "proto_bazel_features",
+    sha256 = "89eca73d4c334cf664f84920365d2ce04e2c98099b89f7c5b676b5f377c8e754",
+    strip_prefix = "bazel_features-1.48.1",
+    url = "https://github.com/bazel-contrib/bazel_features/releases/download/v1.48.1/bazel_features-v1.48.1.tar.gz",
+)
+
+# rules_cc's compatibility_proxy repo, normally set up by its module extension under bzlmod.
+# Needed before rules_proto/rules_java, which both load @rules_cc//cc:defs.bzl transitively.
+load("@rules_cc//cc:extensions.bzl", cc_compatibility_proxy_repo = "compatibility_proxy_repo")
+
+cc_compatibility_proxy_repo()
+
+# rules_java's compatibility_proxy repo, normally set up by its module extension under bzlmod.
+# Needed before rules_proto, which loads @rules_java//java/private:proto_support.bzl transitively.
+load("@rules_java//java:rules_java_deps.bzl", "compatibility_proxy_repo", "rules_java_dependencies")
+
+compatibility_proxy_repo()
+
 load("@rules_proto//proto:repositories.bzl", "rules_proto_dependencies")
 
 rules_proto_dependencies()
@@ -49,7 +74,7 @@ load("@rules_proto//proto:toolchains.bzl", "rules_proto_toolchains")
 
 rules_proto_toolchains()
 
-load("@rules_java//java:repositories.bzl", "rules_java_dependencies", "rules_java_toolchains")
+load("@rules_java//java:repositories.bzl", "rules_java_toolchains")
 
 rules_java_dependencies()
 
@@ -57,12 +82,12 @@ rules_java_toolchains()
 
 # For buildifier
 http_archive(
-    name = "io_bazel_rules_go",
-    sha256 = "b78f77458e77162f45b4564d6b20b6f92f56431ed59eaaab09e7819d1d850313",
-    urls = [
-        "https://mirror.bazel.build/github.com/bazelbuild/rules_go/releases/download/v0.53.0/rules_go-v0.53.0.zip",
-        "https://github.com/bazelbuild/rules_go/releases/download/v0.53.0/rules_go-v0.53.0.zip",
-    ],
+   name = "io_bazel_rules_go",
+   sha256 = "89d2050410602142c9acafd01c95baf48b65f8dd16f4771d37c89f82f5e147f2",
+   urls = [
+       "https://mirror.bazel.build/github.com/bazelbuild/rules_go/releases/download/v0.56.1/rules_go-v0.56.1.zip",
+       "https://github.com/bazelbuild/rules_go/releases/download/v0.56.1/rules_go-v0.56.1.zip",
+   ],
 )
 
 load("//:non_module_dev_deps.bzl", "repositories")
@@ -152,7 +177,7 @@ load(
 
 go_rules_dependencies()
 
-go_register_toolchains(version = "1.20.2")
+go_register_toolchains(version = "1.25.13")
 
 load("@com_github_bazelbuild_buildtools//buildifier:deps.bzl", "buildifier_dependencies")
 
