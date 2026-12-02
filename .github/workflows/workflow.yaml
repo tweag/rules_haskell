@@ -13,6 +13,8 @@ env:
   # Bump this number to invalidate the GH actions cache
   cache-version: 1
 
+permissions: {}
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
@@ -21,6 +23,8 @@ jobs:
   lint:
     name: Format & Lint
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +48,8 @@ jobs:
 
   test-nixpkgs:
     name: Build & Test - Nixpkgs
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -154,6 +160,8 @@ jobs:
 
   test-bindist:
     name: Build & Test - bindist
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -279,6 +287,8 @@ jobs:
 
   examples-bindist:
     name: Build & Test Examples - bindist
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -357,6 +367,8 @@ jobs:
 
   all_ci_tests:
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
     needs:
       - lint
       - examples-bindist

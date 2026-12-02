@@ -4,10 +4,15 @@ on:
     # run weekly on Thursday
     - cron: '0 15 * * THU'
   workflow_dispatch: # allows manual triggering
+
+permissions: {}
+
 jobs:
   update_ghc:
     name: GHC ${{ matrix.ghc }} Update
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read # checkout only; PR creation uses PR_TRIGGER_TOKEN
     strategy:
       fail-fast: false
       matrix:
