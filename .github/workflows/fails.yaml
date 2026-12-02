@@ -1,17 +1,20 @@
 name: Collect CI Failures
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] no PR code is checked out or executed; only CI run metadata is read
     workflows: ['Continuous integration']  # List your CI workflow names
     types: [completed]
 
-permissions:
-  issues: write
+permissions: {}
 
 jobs:
   collect-failures:
+    name: Collect failures
     runs-on: ubuntu-slim
     if: failure() || github.event.workflow_run.conclusion == 'failure'
+    permissions:
+      actions: read
+      issues: write
     steps:
       - name: Comment on issue with failures
         env:

@@ -5,10 +5,14 @@ on:
     types: [released]
   workflow_dispatch: # allows manual triggering
 
+permissions: {}
+
 jobs:
   webpage:
     name: Update webpage
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,7 +51,8 @@ jobs:
           if ! git diff --exit-code ; then
             git add start docs/haskell-use-cases.rst
             git commit -m "Update rules_haskell in start script and docs to version ${STEPS_LATEST_OUTPUTS_VERSION}"
-            git push
+            git -c http.extraHeader="AUTHORIZATION: bearer ${GITHUB_TOKEN}" push
           fi
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STEPS_LATEST_OUTPUTS_VERSION: ${{ steps.latest.outputs.version }}

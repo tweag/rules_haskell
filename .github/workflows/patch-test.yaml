@@ -10,10 +10,14 @@ env:
   # Bump this number to invalidate the GH actions cache
   cache-version: 0
 
+permissions: {}
+
 jobs:
   find-ghc-version:
     name: Find GHC versions for which a bindist is provided
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       ghc-matrix: ${{ steps.set-ghc-versions.outputs.ghc-matrix }}
     steps:
@@ -43,6 +47,8 @@ jobs:
             os: macos-15
 
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
