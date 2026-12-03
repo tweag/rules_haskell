@@ -3690,5 +3690,137 @@
                 "variant": "int_native"
             }
         ]
+    },
+    "9.14.2": {
+        "darwin_amd64": [
+            {
+                "dist": "apple",
+                "sha256": "5a2d2266ec725adb78491cbb6930d677b52640a0897b07534166835ad749f6e5",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-apple-darwin.tar.xz"
+            }
+        ],
+        "darwin_arm64": [
+            {
+                "dist": "apple",
+                "sha256": "20bcfa20fe2888cd65e0f077813b6f3e0eb692137a71c5ff47785ceb9c050c0d",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-aarch64-apple-darwin.tar.xz"
+            }
+        ],
+        "linux_amd64": [
+            {
+                "dist": "alpine3_12",
+                "sha256": "a3759f070dada3c0dc84bfb451c0b44d0bb87a58fe83eb05d8eb87ed5a0cf500",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-alpine3_12-linux-static.tar.xz",
+                "variant": "static"
+            },
+            {
+                "dist": "alpine3_12",
+                "sha256": "83bc8416a882fc2c0cf44a4639afb705199730b69ce720bdb2de9f7ca30efc2e",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-alpine3_12-linux-static-int_native.tar.xz",
+                "variant": "static-int_native"
+            },
+            {
+                "dist": "alpine3_22",
+                "sha256": "c3a4241d21a021470320197bf0568c66acf42366878c972ae63cdf238f8af95e",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-alpine3_22-linux.tar.xz"
+            },
+            {
+                "dist": "deb10",
+                "sha256": "4fefb65b7ba204d83e175a71b30e38f25ccc3a545ce32d4f325fc9ce78c94eb0",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-deb10-linux.tar.xz"
+            },
+            {
+                "dist": "deb10",
+                "sha256": "e4d97bf9759b7ecd529f68c928690978ef77e47e5e4046afab0f2e9c4ed1058c",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-deb10-linux-dwarf.tar.xz",
+                "variant": "dwarf"
+            },
+            {
+                "dist": "deb11",
+                "sha256": "d24013b08e1a6dd877969179ffebc6b7ef288946c846b6db484f8607380a417c",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-deb11-linux.tar.xz"
+            },
+            {
+                "dist": "deb12",
+                "sha256": "af49b76128d1745c9c279fb2f1bbc8ee09aed4750713f7614a3e228171b9eda7",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-deb12-linux.tar.xz"
+            },
+            {
+                "dist": "deb9",
+                "sha256": "e1f7e9145d95c7596a9dca14a1032747bc0934ae4560f8babd9acb9bfdefad18",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-deb9-linux.tar.xz"
+            },
+            {
+                "dist": "fedora33",
+                "sha256": "6d24079086b78a86ce920bab8b12d108bd460468b4359c3d4b53b4f91e31151b",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-fedora33-linux.tar.xz"
+            },
+            {
+                "dist": "fedora33",
+                "sha256": "fcb484b5d8a4865b0688c5968818dadd89a0eaed0f1979983720dcf6e694779e",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-fedora33-linux-dwarf.tar.xz",
+                "variant": "dwarf"
+            },
+            {
+                "dist": "fedora38",
+                "sha256": "35330dfd47313b4bef7a4e8a1532d142fda48bf7b656aba0b904ce52ca6d9bb2",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-fedora38-linux.tar.xz"
+            },
+            {
+                "dist": "rocky8",
+                "sha256": "87ec329e5d9fcd5c35f986d62f911d5a9b8b36f331c2c7294c2eb981ac6a59ea",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-rocky8-linux.tar.xz"
+            },
+            {
+                "dist": "ubuntu18_04",
+                "sha256": "987ff1b1dd38b8f572d1a66c83e772bc36eb6a5c8998cd6c6061ada96d2ea8ef",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-ubuntu18_04-linux.tar.xz"
+            },
+            {
+                "dist": "ubuntu20_04",
+                "sha256": "0f0a114dba8845e6f81996a203762091cef310ff62c8d10a65bfc17e8be0b0d6",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-ubuntu20_04-linux.tar.xz"
+            },
+            {
+                "dist": "ubuntu22_04",
+                "sha256": "a33bc3a48bdbddcc66688200d13e04ebc5119148d975a6b04abc514d253bc3aa",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-ubuntu22_04-linux.tar.xz"
+            },
+            {
+                "dist": "ubuntu24_04",
+                "sha256": "4ef417ede87923a1f7d2c7483059dbd12a03bcefb0f88dfc608e67f7f646454d",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-ubuntu24_04-linux.tar.xz"
+            }
+        ],
+        "linux_arm64": [
+            {
+                "dist": "alpine3_22",
+                "sha256": "a43e37bb52d05289061faca6e4514920571ac2a51410a833fea87bf28055cf98",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-aarch64-alpine3_22-linux.tar.xz"
+            },
+            {
+                "dist": "deb10",
+                "sha256": "9901be702a83a47a1306a4a4d21d203ce98a95cd0dcbf11b3a1a982d347d0a03",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-aarch64-deb10-linux.tar.xz"
+            },
+            {
+                "dist": "deb12",
+                "sha256": "3560380ba4fc300ecdbf7b8dfc3b7eac8db9c46bd327e939779b72fdc87efdcb",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-aarch64-deb12-linux.tar.xz"
+            }
+        ],
+        "windows_amd64": [
+            {
+                "dist": "unknown",
+                "sha256": "abb4122ccb906891713bede30267d589c95bc68009686e712fa71d59cc0e49ed",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-unknown-mingw32.tar.xz"
+            },
+            {
+                "dist": "unknown",
+                "sha256": "9128c31ff43a247922faeddbd5a20bf0ded07a210b5fa8ebe4081d1d4d0633a6",
+                "url": "https://downloads.haskell.org/~ghc/9.14.2/ghc-9.14.2-x86_64-unknown-mingw32-int_native.tar.xz",
+                "variant": "int_native"
+            }
+        ]
     }
 }
