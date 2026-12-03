@@ -66,35 +66,6 @@ def repositories(*, bzlmod):  # @unused
         packages = [
             "ghcide",
         ],
-        setup_deps = {
-            name: deps
-            for name, deps in {
-                "bifunctors": ["@ghcide//:Cabal"],
-                "call-stack": ["@ghcide//:Cabal"],
-                "ghcide": ["@ghcide//:Cabal"],
-                "hie-bios": ["@ghcide//:Cabal"],
-                "hls-graph": ["@ghcide//:Cabal"],
-                "hspec-discover": ["@ghcide//:Cabal"],
-                "hw-prim": ["@ghcide//:Cabal"],
-                "hw-fingertree": ["@ghcide//:Cabal"],
-                "implicit-hie": ["@ghcide//:Cabal"],
-                "implicit-hie-cradle": ["@ghcide//:Cabal"],
-                "invariant": ["@ghcide//:Cabal"],
-                "js-dgtable": ["@ghcide//:Cabal"],
-                "js-flot": ["@ghcide//:Cabal"],
-                "js-jquery": ["@ghcide//:Cabal"],
-                "libyaml": ["@ghcide//:Cabal"],
-                "mono-traversable": ["@ghcide//:Cabal"],
-                "regex-base": ["@ghcide//:Cabal"],
-                "regex-tdfa": ["@ghcide//:Cabal"],
-                "transformers-compat": ["@ghcide//:Cabal"],
-                "typed-process": ["@ghcide//:Cabal"],
-                "unliftio": ["@ghcide//:Cabal"],
-                "unliftio-core": ["@ghcide//:Cabal"],
-                "yaml": ["@ghcide//:Cabal"],
-            }.items()
-            if [d for d in deps if d != "@ghcide//:Cabal"] or not GHC_VERSION or not is_at_least("9.6", GHC_VERSION)
-        },
         stack_snapshot_json = ("//:ghcide-snapshot{}.json".format(
             "_" + str(GHC_VERSION) if GHC_VERSION else "",
         )) if not is_windows else None,
@@ -111,7 +82,6 @@ load("@rules_haskell//haskell:cabal.bzl", "haskell_cabal_library", "haskell_caba
 
 haskell_cabal_library(
     name = "alex-lib",
-    {setup_deps}
     srcs = glob(["**"]),
     version = "3.2.7.1",
     visibility = ["//visibility:public"],
@@ -119,60 +89,15 @@ haskell_cabal_library(
 
 haskell_cabal_binary(
     name = "alex",
-    {setup_deps}
     srcs = glob(["**"]),
     verbose = False,
     visibility = ["//visibility:public"],
 )
-        """.format(setup_deps = "" if GHC_VERSION and is_at_least("9.6", GHC_VERSION) else """setup_deps = ["@Cabal//:Cabal"],"""),
+        """,
         sha256 = "9bd2f1a27e8f1b2ffdb5b2fbd3ed82b6f0e85191459a1b24ffcbef4e68a81bec",
         strip_prefix = "alex-3.2.7.1",
         urls = ["http://hackage.haskell.org/package/alex-3.2.7.1/alex-3.2.7.1.tar.gz"],
     )
-
-    # TODO: Remove when tests are run with a ghc version containing Cabal >= 3.10
-    # See https://github.com/tweag/rules_haskell/issues/1871
-    if GHC_VERSION and is_at_least("9.6", GHC_VERSION):
-        _empty_repo(
-            name = "Cabal",
-            error_msg = "When using GHC >= 9.6, do not depend on @Cabal, as https://github.com/tweag/rules_haskell/issues/1871 is fixed.",
-        )
-    elif GHC_VERSION and GHC_VERSION.startswith("9.4."):
-        # TODO: Remove when tests are run with a ghc version containing Cabal >= 3.10
-        # See https://github.com/tweag/rules_haskell/issues/1871
-        http_archive(
-            name = "Cabal",
-            build_file_content = """
-load("@rules_haskell//haskell:cabal.bzl", "haskell_cabal_library")
-haskell_cabal_library(
-    name = "Cabal",
-    srcs = glob(["Cabal/**"]),
-    verbose = False,
-    version = "3.8.1.0",
-    visibility = ["//visibility:public"],
-)
-""",
-            sha256 = "b697b558558f351d2704e520e7dcb1f300cd77fea5677d4b2ee71d0b965a4fe9",
-            strip_prefix = "cabal-ghc-9.4-paths-module-relocatable",
-            urls = ["https://github.com/tweag/cabal/archive/refs/heads/ghc-9.4-paths-module-relocatable.zip"],
-        )
-    else:
-        http_archive(
-            name = "Cabal",
-            build_file_content = """
-load("@rules_haskell//haskell:cabal.bzl", "haskell_cabal_library")
-haskell_cabal_library(
-    name = "Cabal",
-    srcs = glob(["Cabal/**"]),
-    verbose = False,
-    version = "3.6.3.0",
-    visibility = ["//visibility:public"],
-)
-""",
-            sha256 = "f69b46cb897edab3aa8d5a4bd7b8690b76cd6f0b320521afd01ddd20601d1356",
-            strip_prefix = "cabal-gg-8220-with-3630",
-            urls = ["https://github.com/tweag/cabal/archive/refs/heads/gg/8220-with-3630.zip"],
-        )
 
     stack_snapshot(
         name = "stackage-pinning-test",
@@ -193,20 +118,6 @@ haskell_cabal_library(
             "hspec",
             "package1",
         ],
-        setup_deps = {
-            name: deps
-            for name, deps in {
-                # See https://github.com/tweag/rules_haskell/issues/1871
-                "HUnit": ["@Cabal//:Cabal"],
-                "call-stack": ["@Cabal//:Cabal"],
-                "hspec": ["@Cabal//:Cabal"],
-                "hspec-core": ["@Cabal//:Cabal"],
-                "hspec-discover": ["@Cabal//:Cabal"],
-                "hspec-expectations": ["@Cabal//:Cabal"],
-                "quickcheck-io": ["@Cabal//:Cabal"],
-            }.items()
-            if [d for d in deps if d != "@Cabal//:Cabal"] or not GHC_VERSION or not is_at_least("9.6", GHC_VERSION)
-        },
         stack_snapshot_json = ("//:stackage-pinning-test_snapshot{}.json".format(
             "_" + str(GHC_VERSION) if GHC_VERSION else "",
         )) if not is_windows else None,
