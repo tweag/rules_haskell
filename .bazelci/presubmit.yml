@@ -7,6 +7,9 @@ matrix:
   mode:
     workspace: ["--noenable_bzlmod"]
     bzlmod: ["--enable_bzlmod"]
+  exclude:
+    - bazel: 6.x
+      mode: bzlmod
 
 tasks:
   check:
