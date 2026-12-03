@@ -4,9 +4,13 @@ matrix:
   - 6.x
   - 7.x
   workdir: [".", "rules_haskell_tests"]
+  mode:
+    workspace: ["--noenable_bzlmod"]
+    bzlmod: ["--enable_bzlmod"]
 
 tasks:
-  ubuntu1804:
+  check:
+    name: "Test Bazel {bazel} {mode} in {workdir}"
     bazel: ${{ bazel }}
     working_directory: ${{ workdir }}
     platform: "ubuntu2204"
@@ -15,22 +19,17 @@ tasks:
       LANG: "C.UTF-8"
     shell_commands:
       - "sudo apt -y update && sudo apt -y install libgmp-dev"
-      # TODO(cb) remove once fully migrated to bzlmod
-      - |
-        echo ${USE_BAZEL_VERSION}
-        if [ $(echo ${USE_BAZEL_VERSION} | cut -d. -f1) != 6 ]; then
-          echo '(enabling workspace mode)' >&2
-          echo 'common --enable_workspace' > .bazelrc.local
-        fi
     build_flags:
       - "--config=ci-common"
       - "--config=linux-bindist"
       - "--build_tag_filters=-requires_nix,-requires_lz4,-requires_shellcheck,-requires_threaded_rts,-dont_test_with_bindist,-dont_test_on_bazelci,-integration"
+      - ${{ mode }}
     build_targets:
       - "//tests/..."
     test_flags:
       - "--config=ci-common"
       - "--config=linux-bindist"
       - "--test_tag_filters=-requires_nix,-requires_lz4,-requires_shellcheck,-requires_threaded_rts,-dont_test_with_bindist,-dont_test_on_bazelci,-integration"
+      - ${{ mode }}
     test_targets:
       - "//tests/..."
