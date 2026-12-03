@@ -23,5 +23,5 @@ def _ghc_default_version_impl(mctx):
 
 ghc_default_version = module_extension(
     implementation = _ghc_default_version_impl,
-    #environ = ["GHC_VERSION"], # Bazel >= 6.3.2
+    environ = ["GHC_VERSION"],
 )
