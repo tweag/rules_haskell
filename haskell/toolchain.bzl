@@ -141,7 +141,7 @@ def _run_ghc(
         flagsfile = merge_parameter_files(hs, extra_args_file, params_file)
         extra_inputs.append(flagsfile)
 
-    inputs = depset(extra_inputs, transitive = [inputs])
+    inputs = depset(extra_inputs, transitive = [inputs, cc.files])
 
     tools.extend(hs.tools_config.tools_for_ghc)
     append_to_path(env, hs.toolchain.is_windows, hs.tools_config.path_for_run_ghc)
