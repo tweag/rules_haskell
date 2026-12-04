@@ -10,7 +10,12 @@ proto_library(
 
 haskell_proto_library(
     name = "rule_info_haskell_proto",
+    # proto-lens-protoc crashes with an access violation on Windows.
     tags = ["requires_dynamic"],
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
     visibility = ["//visibility:public"],
     deps = [":rule_info_proto"],
 )
