@@ -1,0 +1,5 @@
+resolver: nightly-2026-12-03
+
+#packages:
+# downgrade happy to version < 2, see https://github.com/tweag/rules_haskell/issues/2274
+#- happy-1.20.1.1
