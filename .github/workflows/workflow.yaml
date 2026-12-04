@@ -362,15 +362,15 @@ jobs:
           # Quote the package specifier so that it works on Windows
           bazelisk test "//..."
 
-  all_ci_tests:
-    runs-on: ubuntu-24.04
-    needs:
-      - lint
-      - examples-bindist
-      #- test-nixpkgs
-      - test-bindist
-    if: ${{ always() }}
-    steps:
-      - uses: cgrindel/gha_join_jobs@605424defceef3181c9fde3df903ea8ec35e267a # v1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+  # all_ci_tests:
+  #   runs-on: ubuntu-24.04
+  #   needs:
+  #     - lint
+  #     - examples-bindist
+  #     #- test-nixpkgs
+  #     - test-bindist
+  #   if: ${{ always() }}
+  #   steps:
+  #     - uses: cgrindel/gha_join_jobs@605424defceef3181c9fde3df903ea8ec35e267a # v1
+  #       with:
+  #         github_token: ${{ secrets.GITHUB_TOKEN }}
