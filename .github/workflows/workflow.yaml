@@ -229,6 +229,14 @@ jobs:
           common --enable_bzlmod=${{ matrix.bzlmod }}
           EOF
           cp .bazelrc.local rules_haskell_tests
+      - name: Check selected cc_wrapper
+        if: matrix.module == 'rules_haskell'
+        shell: bash
+        run: |
+          # cquery resolves the platform-specific select() behind the alias.
+          # On Windows this should select the bash wrapper (`cc_wrapper-bash`).
+          bazelisk cquery "deps(@rules_haskell//haskell:cc_wrapper, 1)" --output=label_kind \
+            | grep -E 'cc_wrapper-(bash|python)'
       - name: Build & test - rules_haskell
         if: matrix.module == 'rules_haskell'
         shell: bash
