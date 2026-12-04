@@ -172,6 +172,10 @@ jobs:
             bzlmod: true
           - ghc: 9.10.3
             bzlmod: true
+          - bzlmod: true
+            ghc: 9.12.4
+          - bzlmod: true
+            ghc: 9.14.1
           # currently proto-lens-protoc (read: protoc-gen-haskell) fails with an access violation on Windows
           - ghc: 9.6.5
             os: windows-2022
