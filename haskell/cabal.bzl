@@ -1109,7 +1109,10 @@ def _stack_version_check(repository_ctx, stack_cmd):
     """Returns error string if version is not recent enough"""
     if not (stack_cmd and stack_cmd.exists):
         return "Stack not found."
-    exec_result = repository_ctx.execute([stack_cmd, "--numeric-version"])
+    exec_result = repository_ctx.execute(
+        [stack_cmd, "--numeric-version"],
+        environment = _stack_env(repository_ctx),
+    )
     if exec_result.return_code != 0:
         error_message = [
             "Stack exited with error.",
@@ -1340,6 +1343,19 @@ The {name} library may need to be added explicitly to a custom stack snapshot.
 
     return parsed
 
+def _stack_env(repository_ctx):
+    # Isolate Stack state per repository rule invocation to avoid races on a
+    # shared global Stack root (e.g. concurrent writes to pantry/global-hints-cache.yaml
+    # on Windows when multiple stack_snapshot repositories are fetched).
+    return {"STACK_ROOT": str(repository_ctx.path(".stack-root"))}
+
+def _run_stack_update(repository_ctx, stack_cmd):
+    _execute_or_fail_loudly(
+        repository_ctx,
+        [stack_cmd, "update"],
+        environment = _stack_env(repository_ctx),
+    )
+
 def _resolve_packages(
         repository_ctx,
         snapshot,
@@ -1431,6 +1447,7 @@ version: 0.0.0.0
     exec_result = _execute_or_fail_loudly(
         repository_ctx,
         stack + ["ls", "dependencies", "json", "--global-hints", "--external"],
+        environment = _stack_env(repository_ctx),
     )
     package_specs = json.decode(exec_result.stdout)
 
@@ -1630,6 +1647,7 @@ def _download_packages(repository_ctx, snapshot, pinned):
     if stack_unpack:
         # Enforce dependency on stack_update.
         repository_ctx.read(repository_ctx.path(Label(repository_ctx.attr.stack_update)))
+        _run_stack_update(repository_ctx, repository_ctx.path(repository_ctx.attr.stack))
         _download_packages_unpinned(repository_ctx, snapshot, stack_unpack)
 
 def _download_packages_unpinned(repository_ctx, snapshot, resolved):
@@ -1647,7 +1665,11 @@ def _download_packages_unpinned(repository_ctx, snapshot, resolved):
     remote_packages = versioned_packages + unversioned_packages
     stack = [repository_ctx.path(repository_ctx.attr.stack)]
     if remote_packages:
-        _execute_or_fail_loudly(repository_ctx, stack + ["--resolver", snapshot, "unpack"] + remote_packages)
+        _execute_or_fail_loudly(
+            repository_ctx,
+            stack + ["--resolver", snapshot, "unpack"] + remote_packages,
+            environment = _stack_env(repository_ctx),
+        )
 
 def _invert(d):
     """Invert a dictionary."""
@@ -1940,8 +1962,9 @@ def _stack_snapshot_unpinned_impl(repository_ctx):
         vendored_packages,
     )
 
-    # Enforce dependency on stack_update
+    # Enforce dependency on stack_update (kept for ordering/backward compat).
     repository_ctx.read(repository_ctx.attr.stack_update)
+    _run_stack_update(repository_ctx, repository_ctx.path(repository_ctx.attr.stack))
 
     resolved = _resolve_packages(
         repository_ctx,
@@ -2004,8 +2027,9 @@ def _stack_snapshot_impl(repository_ctx):
 
     # Resolve and fetch packages
     if repository_ctx.attr.stack_snapshot_json == None:
-        # Enforce dependency on stack_update
+        # Enforce dependency on stack_update (kept for ordering/backward compat).
         repository_ctx.read(repository_ctx.path(Label(repository_ctx.attr.stack_update)))
+        _run_stack_update(repository_ctx, repository_ctx.path(repository_ctx.attr.stack))
         resolved = _resolve_packages(
             repository_ctx,
             snapshot,
@@ -2429,7 +2453,11 @@ _stack_executables = repository_rule(
 
 def _stack_update_impl(repository_ctx):
     stack_cmd = repository_ctx.path(repository_ctx.attr.stack)
-    _execute_or_fail_loudly(repository_ctx, [stack_cmd, "update"])
+    _execute_or_fail_loudly(
+        repository_ctx,
+        [stack_cmd, "update"],
+        environment = _stack_env(repository_ctx),
+    )
     repository_ctx.file("stack_update")
     repository_ctx.file("BUILD.bazel", content = "exports_files(['stack_update'])")
 
