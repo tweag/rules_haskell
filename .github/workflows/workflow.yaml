@@ -241,6 +241,15 @@ jobs:
           # On Windows this should select the bash wrapper (`cc_wrapper-bash`).
           bazelisk cquery "deps(@rules_haskell//haskell:cc_wrapper, 1)" --output=label_kind \
             | grep -E 'cc_wrapper-(bash|python)'
+      - name: DEBUG - which GHC-built exes crash
+        if: matrix.module == 'rules_haskell' && runner.os == 'Windows'
+        continue-on-error: true
+        shell: bash
+        run: |
+          bazelisk build //tutorial/main:demorgan || true
+          bazelisk run //tutorial/main:demorgan || echo "DEBUG demorgan exit=$?"
+          bazelisk build @stackage-exe//proto-lens-protoc || true
+          bazelisk run @stackage-exe//proto-lens-protoc -- --version || echo "DEBUG plugin exit=$?"
       - name: Build & test - rules_haskell
         if: matrix.module == 'rules_haskell'
         shell: bash
