@@ -1,0 +1,38 @@
+load(
+    "@rules_haskell//haskell:defs.bzl",
+    "haskell_library",
+)
+load(
+    "//tests:analysis_tests.bzl",
+    "cc_toolchain_files_in_action_inputs_test",
+)
+
+package(default_testonly = 1)
+
+haskell_library(
+    name = "lib",
+    srcs = ["Lib.hs"],
+    deps = ["//tests/hackage:base"],
+)
+
+# The `ar` of the cc toolchain may come from an external repository, so its
+# files must be inputs of the action that runs it.
+cc_toolchain_files_in_action_inputs_test(
+    name = "static-library-inputs-test",
+    mnemonic = "HaskellLinkStaticLibrary",
+    target_under_test = ":lib",
+)
+
+# In a cross build, the cc toolchain that GHC calls through the cc wrapper may differ from the exec toolchain in the wrapper's runfiles.
+cc_toolchain_files_in_action_inputs_test(
+    name = "ghc-compile-inputs-test",
+    mnemonic = "HaskellBuildLibrary",
+    target_under_test = ":lib",
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
