@@ -161,11 +161,14 @@ def cc_interop_info(ctx, override_cc_toolchain = None, unsupported_features = []
     # An Xcode cc toolchain (apple_support's wrapped_clang) reads DEVELOPER_DIR
     # and SDKROOT. Bazel fills both in for local darwin spawns only when the
     # action env names the Xcode and SDK versions, as native cc actions do.
+    # Without a detected Xcode (e.g. a nixpkgs toolchain) the SDK version falls
+    # back to Bazel's default, which Bazel then fails to resolve with xcrun.
     xcode_config = getattr(real_ctx.attr, "_xcode_config", None)
     if hs_toolchain.is_darwin and xcode_config and paths.basename(cc_toolchain.ar_executable) != "llvm-libtool-darwin":
         xcode_config = xcode_config[apple_common.XcodeVersionConfig]
-        env.update(apple_common.apple_host_system_env(xcode_config))
-        env.update(apple_common.target_apple_env(xcode_config, apple_common.platform.macos))
+        if xcode_config.xcode_version() != None:
+            env.update(apple_common.apple_host_system_env(xcode_config))
+            env.update(apple_common.target_apple_env(xcode_config, apple_common.platform.macos))
 
     # GHC's rts/ghc_ffi.h includes "ffi.h", which the macOS SDK keeps under
     # usr/include/ffi. -iwithsysroot resolves it against whichever SDK the cc
