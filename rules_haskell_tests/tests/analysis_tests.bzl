@@ -41,7 +41,8 @@ def _cc_toolchain_files_in_action_inputs_test_impl(ctx):
     actions = [
         action
         for action in analysistest.target_actions(env)
-        if action.mnemonic == ctx.attr.mnemonic
+        # Profiling (-c dbg) builds add a "Prof" suffix to the mnemonic.
+        if action.mnemonic.startswith(ctx.attr.mnemonic)
     ]
     asserts.true(env, len(actions) > 0, "No {} action found.".format(ctx.attr.mnemonic))
 
@@ -67,7 +68,7 @@ cc_toolchain_files_in_action_inputs_test = analysistest.make(
     _cc_toolchain_files_in_action_inputs_test_impl,
     attrs = {
         "mnemonic": attr.string(
-            doc = "Mnemonic of the actions to check.",
+            doc = "Mnemonic prefix of the actions to check.",
             mandatory = True,
         ),
         "_cc_toolchain": attr.label(
