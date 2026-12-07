@@ -80,9 +80,11 @@ load(
 load("@rules_haskell_ghc_version//:ghc_version.bzl", "GHC_VERSION")
 
 haskell_register_ghc_bindists(
+    cabalopts = ["--ghc-option=-rtsopts"],  # TEMPORARY: see .bazelrc.common GHCRTS
     dist = {
         "linux_amd64": "deb10",
     },
+    ghcopts = ["-rtsopts"],
     version = GHC_VERSION,
 )
 

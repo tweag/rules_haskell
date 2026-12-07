@@ -27,6 +27,7 @@ test_ghcopts = [
     "-DTESTS_TOOLCHAIN_COMPILER_FLAGS",
     # this is the default, so it does not harm other tests
     "-XNoOverloadedStrings",
+    "-rtsopts",  # TEMPORARY: see .bazelrc.common GHCRTS
 ]
 
 test_haddock_flags = ["-U"]
@@ -43,6 +44,7 @@ test_cabalopts = [
     # Used by `tests/cabal-toolchain-flags`
     "--ghc-option=-DTESTS_TOOLCHAIN_CABALOPTS",
     "--haddock-option=--optghc=-DTESTS_TOOLCHAIN_CABALOPTS",
+    "--ghc-option=-rtsopts",  # TEMPORARY: see .bazelrc.common GHCRTS
 ] + ([
     # To avoid ghcide linking errors with heapsize on Windows of the form
     #

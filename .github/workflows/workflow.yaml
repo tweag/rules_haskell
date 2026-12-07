@@ -313,6 +313,8 @@ jobs:
           fi
           base=$( cd "$dir" ; bazelisk info output_base )
           find "$base" -mindepth 1 -maxdepth 1 -name "java*.log.*" -print0 | xargs -0rI % cp % logs/
+          # TEMPORARY: minidumps from GHCRTS=--generate-crash-dumps
+          find "$base" "$LOCALAPPDATA" "$TEMP" -name '*.dmp' -print0 2>/dev/null | xargs -0rI % cp % logs/ || true
 
       - name: Upload Logs
         if: ${{ failure() && steps.collect_logs.conclusion == 'success' }}

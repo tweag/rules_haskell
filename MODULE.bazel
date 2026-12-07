@@ -97,9 +97,11 @@ haskell_toolchains = use_extension(
     "haskell_toolchains",
 )
 haskell_toolchains.bindists(
+    cabalopts = ["--ghc-option=-rtsopts"],  # TEMPORARY: see .bazelrc.common GHCRTS
     dist = {
         "linux_amd64": "deb10",
     },
+    ghcopts = ["-rtsopts"],
 )
 use_repo(
     haskell_toolchains,
