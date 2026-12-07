@@ -260,6 +260,7 @@ jobs:
           export RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1)
           export GHCRTS=--generate-crash-dumps
           mkdir -p crash-dumps && cd crash-dumps
+          set +x
           for variant in no-runtime ""; do
             out=out-${variant:-runtime}; mkdir -p "$out"
             echo "DEBUG === haskell_out=${variant:+$variant:}$out"
@@ -268,7 +269,7 @@ jobs:
               --haskell_out="${variant:+$variant:}$out"; echo "DEBUG protoc ${variant:-runtime} exit=$?"
           done
           cd ..
-          find . "$LOCALAPPDATA" "$TEMP" -name '*.dmp' 2>/dev/null | tee dumps.txt
+          find . "$LOCALAPPDATA" "$TEMP" -name '*.dmp' 2>/dev/null | while read f; do cp -v "$f" crash-dumps ; done
       - name: DEBUG - upload crash dumps
         if: matrix.module == 'rules_haskell' && runner.os == 'Windows'
         continue-on-error: true
