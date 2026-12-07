@@ -267,8 +267,6 @@ jobs:
               --proto_path="$ws/rule_info" "$ws/rule_info/rule_info.proto" \
               --haskell_out="${variant:+$variant:}$out"; echo "DEBUG protoc ${variant:-runtime} exit=$?"
           done
-          # plugin alone on a request produced by protoc (isolates the plugin from protoc's spawn)
-          "$protoc" --proto_path="$ws/rule_info" "$ws/rule_info/rule_info.proto" -o req.pb; echo "DEBUG descriptor exit=$?"
           cd ..
           find . "$LOCALAPPDATA" "$TEMP" -name '*.dmp' 2>/dev/null | tee dumps.txt
       - name: DEBUG - upload crash dumps
