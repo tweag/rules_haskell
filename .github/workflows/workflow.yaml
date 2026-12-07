@@ -254,6 +254,11 @@ jobs:
           echo "DEBUG exe=$exe"
           ls "$ghc/lib/settings" || true
           mkdir -p crash-dumps && cd crash-dumps
+          # Is the stock bindist itself crashing (outside Bazel actions)?
+          echo 'main = putStrLn "hi"' > T.hs
+          "$ghc"/bin/ghc-*.exe --version; "$ghc"/bin/ghc-*.exe T.hs -o t.exe && ./t.exe; echo "DEBUG ghc compile+run exit=$?"
+          "$ghc"/bin/runghc-*.exe T.hs; echo "DEBUG runghc exit=$?"
+          "$ghc"/bin/ghc-*.exe -e 'putStrLn "ghci"'; echo "DEBUG ghc -e exit=$?"
           RULES_HASKELL_LIBDIR_PATH="$ghc/lib" RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1) \
             "$(bazelisk info execution_root)/$exe" +RTS --generate-crash-dumps -RTS </dev/null; echo "DEBUG plugin exit=$?"
           # without -rtsopts the +RTS flag may be rejected; retry through the environment
