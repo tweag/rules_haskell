@@ -268,6 +268,16 @@ jobs:
               --proto_path="$ws/rule_info" "$ws/rule_info/rule_info.proto" \
               --haskell_out="${variant:+$variant:}$out"; echo "DEBUG protoc ${variant:-runtime} exit=$?"
           done
+          # protoc has no verbose mode, but it passes a CodeGeneratorRequest to the plugin on stdin.
+          # Capture it with a shim plugin, then feed it to the real plugin without protoc in between.
+          mkdir -p out-capture
+          printf '@echo off\r\n"C:\\Program Files\\Git\\usr\\bin\\cat.exe" > "%s\\req.bin"\r\n' "$(cygpath -w "$PWD")" > capture.bat
+          "$protoc" --plugin=protoc-gen-haskell="$(cygpath -w "$PWD/capture.bat")" \
+            --proto_path="$ws/rule_info" "$ws/rule_info/rule_info.proto" \
+            --haskell_out=no-runtime:out-capture; echo "DEBUG capture exit=$?"
+          ls -l req.bin
+          "$protoc" --decode_raw < req.bin | head -50 || true
+          "$plugin" < req.bin > resp.bin; echo "DEBUG plugin-only exit=$?"
           cd ..
           find . "$LOCALAPPDATA" "$TEMP" -name '*.dmp' 2>/dev/null | while read f; do cp -v "$f" crash-dumps ; done
       - name: DEBUG - upload crash dumps
