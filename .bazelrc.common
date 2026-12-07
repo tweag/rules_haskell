@@ -110,6 +110,8 @@ build:ci-windows-bindist --experimental_build_event_upload_max_retries=256
 test:ci-common --test_output=errors
 
 build:ci-windows-bindist --config=windows-bindist
+# TEMPORARY: get minidumps for the Windows access violations
+build:ci-windows-bindist --action_env=GHCRTS=--generate-crash-dumps
 build:ci-windows-bindist-rules-haskell --config=ci-windows-bindist
 build:ci-windows-bindist-rules-haskell-tests --config=ci-windows-bindist
 
