@@ -97,7 +97,13 @@ haskell_toolchains = use_extension(
     "haskell_toolchains",
 )
 haskell_toolchains.bindists(
-    cabalopts = ["--ghc-option=-rtsopts"],  # TEMPORARY: see .bazelrc.common GHCRTS
+    # TEMPORARY: -rtsopts for GHCRTS (.bazelrc.common), -g and no stripping for crash-dump symbols
+    cabalopts = [
+        "--ghc-option=-rtsopts",
+        "--ghc-option=-g",
+        "--disable-executable-stripping",
+        "--disable-library-stripping",
+    ],
     dist = {
         "linux_amd64": "deb10",
     },

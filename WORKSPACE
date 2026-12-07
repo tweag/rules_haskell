@@ -80,7 +80,13 @@ load(
 load("@rules_haskell_ghc_version//:ghc_version.bzl", "GHC_VERSION")
 
 haskell_register_ghc_bindists(
-    cabalopts = ["--ghc-option=-rtsopts"],  # TEMPORARY: see .bazelrc.common GHCRTS
+    # TEMPORARY: -rtsopts for GHCRTS (.bazelrc.common), -g and no stripping for crash-dump symbols
+    cabalopts = [
+        "--ghc-option=-rtsopts",
+        "--ghc-option=-g",
+        "--disable-executable-stripping",
+        "--disable-library-stripping",
+    ],
     dist = {
         "linux_amd64": "deb10",
     },
