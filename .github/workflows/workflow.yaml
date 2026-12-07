@@ -260,7 +260,7 @@ jobs:
           export RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1)
           export GHCRTS=--generate-crash-dumps
           mkdir -p crash-dumps && cd crash-dumps
-          set +x
+          set -x +e
           for variant in no-runtime ""; do
             out=out-${variant:-runtime}; mkdir -p "$out"
             echo "DEBUG === haskell_out=${variant:+$variant:}$out"
