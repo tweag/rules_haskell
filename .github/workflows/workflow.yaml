@@ -253,8 +253,24 @@ jobs:
           exe=$(bazelisk cquery --output=files @stackage-exe//proto-lens-protoc 2>/dev/null | tail -1)
           echo "DEBUG exe=$exe"
           ls "$ghc/lib/settings" || true
+          mkdir -p crash-dumps && cd crash-dumps
           RULES_HASKELL_LIBDIR_PATH="$ghc/lib" RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1) \
-            "$(bazelisk info execution_root)/$exe" </dev/null; echo "DEBUG plugin exit=$?"
+            "$(bazelisk info execution_root)/$exe" +RTS --generate-crash-dumps -RTS </dev/null; echo "DEBUG plugin exit=$?"
+          # without -rtsopts the +RTS flag may be rejected; retry through the environment
+          GHCRTS=--generate-crash-dumps RULES_HASKELL_LIBDIR_PATH="$ghc/lib" RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1) \
+            "$(bazelisk info execution_root)/$exe" </dev/null; echo "DEBUG plugin (GHCRTS) exit=$?"
+          cd ..
+          find . "$LOCALAPPDATA" "$TEMP" -name '*.dmp' 2>/dev/null | tee dumps.txt
+      - name: DEBUG - upload crash dumps
+        if: matrix.module == 'rules_haskell' && runner.os == 'Windows'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crash-dumps-${{ matrix.ghc }}
+          path: |
+            crash-dumps
+            **/*.dmp
+          if-no-files-found: ignore
       - name: Build & test - rules_haskell
         if: matrix.module == 'rules_haskell'
         shell: bash
