@@ -241,29 +241,34 @@ jobs:
           # On Windows this should select the bash wrapper (`cc_wrapper-bash`).
           bazelisk cquery "deps(@rules_haskell//haskell:cc_wrapper, 1)" --output=label_kind \
             | grep -E 'cc_wrapper-(bash|python)'
-      - name: DEBUG - run protoc plugin like the HaskellProtoc action
+      - name: DEBUG - run protoc + plugin directly
         if: matrix.module == 'rules_haskell' && runner.os == 'Windows'
         continue-on-error: true
         shell: bash
         run: |
-          # `bazel run` lacks the GHC libdir in runfiles, so set the env the action sets
-          bazelisk build @stackage-exe//proto-lens-protoc || true
+          bazelisk build @stackage-exe//proto-lens-protoc @com_google_protobuf//:protoc || true
           base=$(bazelisk info output_base)
+          ws=$PWD
+          xroot=$(bazelisk info execution_root)
           ghc=$base/external/rules_haskell_ghc_windows_amd64
-          exe=$(bazelisk cquery --output=files @stackage-exe//proto-lens-protoc 2>/dev/null | tail -1)
-          echo "DEBUG exe=$exe"
-          ls "$ghc/lib/settings" || true
+          plugin=$xroot/$(bazelisk cquery --output=files @stackage-exe//proto-lens-protoc 2>/dev/null | tail -1)
+          protoc=$xroot/$(bazelisk cquery --output=files @com_google_protobuf//:protoc 2>/dev/null | tail -1)
+          echo "DEBUG plugin=$plugin protoc=$protoc"
+          # protoc.exe is clang-built and needs the DLLs from mingw/bin (see tests/protoc.bzl)
+          export PATH="$PATH:$ghc/mingw/bin"
+          export RULES_HASKELL_LIBDIR_PATH="$ghc/lib"
+          export RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1)
+          export GHCRTS=--generate-crash-dumps
           mkdir -p crash-dumps && cd crash-dumps
-          # Is the stock bindist itself crashing (outside Bazel actions)?
-          echo 'main = putStrLn "hi"' > T.hs
-          "$ghc"/bin/ghc-*.exe --version; "$ghc"/bin/ghc-*.exe T.hs -o t.exe && ./t.exe; echo "DEBUG ghc compile+run exit=$?"
-          "$ghc"/bin/runghc-*.exe T.hs; echo "DEBUG runghc exit=$?"
-          "$ghc"/bin/ghc-*.exe -e 'putStrLn "ghci"'; echo "DEBUG ghc -e exit=$?"
-          RULES_HASKELL_LIBDIR_PATH="$ghc/lib" RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1) \
-            "$(bazelisk info execution_root)/$exe" +RTS --generate-crash-dumps -RTS </dev/null; echo "DEBUG plugin exit=$?"
-          # without -rtsopts the +RTS flag may be rejected; retry through the environment
-          GHCRTS=--generate-crash-dumps RULES_HASKELL_LIBDIR_PATH="$ghc/lib" RULES_HASKELL_GHC_PATH=$(ls "$ghc"/bin/ghc-*.exe | head -1) \
-            "$(bazelisk info execution_root)/$exe" </dev/null; echo "DEBUG plugin (GHCRTS) exit=$?"
+          for variant in no-runtime ""; do
+            out=out-${variant:-runtime}; mkdir -p "$out"
+            echo "DEBUG === haskell_out=${variant:+$variant:}$out"
+            "$protoc" --plugin=protoc-gen-haskell="$plugin" \
+              --proto_path="$ws/rule_info" "$ws/rule_info/rule_info.proto" \
+              --haskell_out="${variant:+$variant:}$out"; echo "DEBUG protoc ${variant:-runtime} exit=$?"
+          done
+          # plugin alone on a request produced by protoc (isolates the plugin from protoc's spawn)
+          "$protoc" --proto_path="$ws/rule_info" "$ws/rule_info/rule_info.proto" -o req.pb; echo "DEBUG descriptor exit=$?"
           cd ..
           find . "$LOCALAPPDATA" "$TEMP" -name '*.dmp' 2>/dev/null | tee dumps.txt
       - name: DEBUG - upload crash dumps
