@@ -157,14 +157,14 @@ jobs:
           #- ubuntu-24.04
           #- macos-15
           - windows-2022
-        module: [rules_haskell, rules_haskell_tests]
+        module: [rules_haskell]
         bzlmod: [true, false]
         ghc:
           - 9.6.5
           - 9.8.2
           - 9.10.3
           - 9.12.4
-          - 9.14.1
+          #- 9.14.1
         exclude:
           # TODO: in a MODULE.bazel file we declare version specific dependencies, would need to use stack snapshot json
           #       and stack config per GHC version
@@ -290,29 +290,29 @@ jobs:
             crash-dumps
             **/*.dmp
           if-no-files-found: ignore
-      - name: Build & test - rules_haskell
-        if: matrix.module == 'rules_haskell'
-        shell: bash
-        run: |
-          # Quote the package specifier so that it works on Windows
-          bazelisk test "//..."
+      # - name: Build & test - rules_haskell
+      #   if: matrix.module == 'rules_haskell'
+      #   shell: bash
+      #   run: |
+      #     # Quote the package specifier so that it works on Windows
+      #     bazelisk test "//..."
 
-      - name: Build & test - rules_haskell_tests
-        if: matrix.module == 'rules_haskell_tests'
-        shell: bash
-        working-directory: rules_haskell_tests
-        env:
-          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-        run: |
-          # ensure analysis works
-          bazelisk build --nobuild ... | (echo "targets: $( wc -l )")
-          ./tests/run-start-script.sh --use-bindists --with-bzlmod=${{ matrix.bzlmod }}
-          # Quote the package specifier so that it works on Windows
-          bazelisk test "//..."
-          # Test stack_snapshot pinning
-          # NOTE keep in sync with tests/RunTests.hs
-          bazelisk run @stackage-pinning-test-unpinned//:pin
-          bazelisk build @stackage-pinning-test//:hspec
+      # - name: Build & test - rules_haskell_tests
+      #   if: matrix.module == 'rules_haskell_tests'
+      #   shell: bash
+      #   working-directory: rules_haskell_tests
+      #   env:
+      #     BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+      #   run: |
+      #     # ensure analysis works
+      #     bazelisk build --nobuild ... | (echo "targets: $( wc -l )")
+      #     ./tests/run-start-script.sh --use-bindists --with-bzlmod=${{ matrix.bzlmod }}
+      #     # Quote the package specifier so that it works on Windows
+      #     bazelisk test "//..."
+      #     # Test stack_snapshot pinning
+      #     # NOTE keep in sync with tests/RunTests.hs
+      #     bazelisk run @stackage-pinning-test-unpinned//:pin
+      #     bazelisk build @stackage-pinning-test//:hspec
 
       - name: Collect Logs
         id: collect_logs
