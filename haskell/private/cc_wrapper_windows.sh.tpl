@@ -71,15 +71,27 @@ find_exe() {
     # when cc_wrapper is invoked from the cabal_wrapper
     RUNFILES_MANIFEST_FILE="${RUNFILES_MANIFEST_FILE:-"$0.exe.runfiles_manifest"}"
 
-    location="$(rlocation "{:workspace:}/$exe")"
+    # Files of external repositories are found in the runfiles under the name
+    # of their repository, not under `<workspace>/external/<repo>`.
+    local runfiles_path
+    if [[ "$exe" == external/* ]]; then
+        runfiles_path="${exe#external/}"
+    else
+        runfiles_path="{:workspace:}/$exe"
+    fi
+
+    location="$(rlocation "$runfiles_path")"
     if [[ -f "$location" ]]; then
         return
     fi
 
-    location="$(rlocation "{:workspace:}/${exe}.exe")"
+    location="$(rlocation "${runfiles_path}.exe")"
     if [[ -f "$location" ]]; then
         return
     fi
+
+    echo >&2 "CC not found '$exe'."
+    exit 1
 }
 
 declare CC
