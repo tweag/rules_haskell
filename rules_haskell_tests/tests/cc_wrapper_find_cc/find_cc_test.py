@@ -100,6 +100,10 @@ class BashFindCcTest(FindCcTestCase):
     """Tests the Bash wrapper, which Windows exec platforms use."""
 
     def setUp(self):
+        # The wrapper uses namerefs, which macOS's /bin/bash 3.2 lacks. The
+        # MSYS2 Bash that runs it on Windows is new enough.
+        if subprocess.run(["bash", "-c", "declare -n ref=x"]).returncode != 0:
+            self.skipTest("bash does not support namerefs (needs Bash 4.3)")
         super().setUp()
         # A stand-in compiler that reports that it was called.
         self.fake_cc = os.path.join(self.dir.name, "fake_cc")
