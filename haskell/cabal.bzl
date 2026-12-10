@@ -39,6 +39,7 @@ load(
     ":providers.bzl",
     "HaddockInfo",
     "HaskellCabalArgsInfo",
+    "HaskellCabalDataInfo",
     "HaskellInfo",
     "HaskellLibraryInfo",
     "all_dependencies_package_ids",
@@ -709,7 +710,14 @@ def _haskell_cabal_library_impl(ctx):
         hs_info = hs_info,
         lib_info = lib_info,
     ))
-    result = [default_info, hs_info, cc_info, lib_info, output_group_info]
+    data_info = HaskellCabalDataInfo(
+        data_dirs = depset([data_dir], transitive = [
+            dep[HaskellCabalDataInfo].data_dirs
+            for dep in ctx.attr.deps
+            if HaskellCabalDataInfo in dep
+        ]),
+    )
+    result = [default_info, hs_info, cc_info, lib_info, output_group_info, data_info]
     if with_haddock:
         result.append(doc_info)
     return result
@@ -847,6 +855,9 @@ def _link_dep_data_dirs(hs, ctx, cabal, data_dir):
     where `<prefix>` is the `_install` directory that holds the `bin`
     directory of the running executable. A library's data directory lives in
     the library's own `_install` directory, so it is linked into the binary's.
+    The data directories come from the `HaskellCabalDataInfo` of the
+    haskell_cabal_library targets in `deps`, which includes their transitive
+    haskell_cabal_library dependencies.
 
     Args:
       hs: Haskell context.
@@ -866,19 +877,20 @@ def _link_dep_data_dirs(hs, ctx, cabal, data_dir):
 
     # The binary's own data directory takes its name.
     names = {data_dir.basename: True}
-    for dep in ctx.attr.deps:
-        for f in dep[DefaultInfo].default_runfiles.files.to_list():
-            if not f.is_directory or not f.basename.endswith("_data") or paths.basename(f.dirname) != "_install":
-                continue
-
-            # A library in the same package already shares this `_install`
-            # directory.
-            if f.dirname == data_dir.dirname or f.basename in names:
-                continue
-            names[f.basename] = True
-            link = hs.actions.declare_directory("_install/" + f.basename, sibling = cabal)
-            ctx.actions.symlink(output = link, target_file = f)
-            links.append(link)
+    dep_data_dirs = depset(transitive = [
+        dep[HaskellCabalDataInfo].data_dirs
+        for dep in ctx.attr.deps
+        if HaskellCabalDataInfo in dep
+    ])
+    for f in dep_data_dirs.to_list():
+        # A library in the same package already shares this `_install`
+        # directory.
+        if f.dirname == data_dir.dirname or f.basename in names:
+            continue
+        names[f.basename] = True
+        link = hs.actions.declare_directory("_install/" + f.basename, sibling = cabal)
+        ctx.actions.symlink(output = link, target_file = f)
+        links.append(link)
     return links
 
 def _haskell_cabal_binary_impl(ctx):
