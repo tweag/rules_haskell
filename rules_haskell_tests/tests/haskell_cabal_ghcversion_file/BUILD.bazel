@@ -46,6 +46,12 @@ for arg in sys.argv[1:]:
                 for match in re.finditer(b"[ -~]*ghcversion[.]h", f.read()):
                     header_paths.append((filename, match.group(0)))
 
+# Without any recorded path the check below would pass vacuously, e.g. if the
+# interface directory moved or GHC stopped recording the header.
+if not header_paths:
+    print("no ghcversion.h path found in the cpp-lib interface files")
+    sys.exit(1)
+
 bad = [
     (filename, path)
     for (filename, path) in header_paths
