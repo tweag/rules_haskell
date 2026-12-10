@@ -1,0 +1,79 @@
+load("@rules_haskell//haskell:defs.bzl", "haskell_library")
+load(
+    "//tests:analysis_tests.bzl",
+    "action_test",
+)
+
+package(default_testonly = 1)
+
+haskell_library(
+    name = "lib",
+    srcs = ["Lib.hs"],
+    features = ["treat_warnings_as_errors"],
+    tags = ["manual"],
+    deps = ["//tests/hackage:base"],
+)
+
+# GHC passes the C compiler flags to the assembler phase too, where clang
+# reports the flags it does not use, so -Werror is kept for the C compiler
+# only. Bazel's unix cc toolchains add -Werror for treat_warnings_as_errors.
+action_test(
+    name = "compile_werror_is_not_passed_to_assembler",
+    argv_contains = ["-optc-Werror"],
+    argv_not_contains = ["-opta-Werror"],
+    mnemonic = "HaskellBuildLibrary",
+    tags = ["dont_test_on_windows"],
+    target_under_test = ":lib",
+)
+
+# rules_haskell's .bazelrc sets BAZEL_USE_CPP_ONLY_TOOLCHAIN on macOS, so the
+# macOS CI jobs use a cc toolchain without Xcode by default. Its C compile
+# environment does not name the Xcode version. Bazel would then try to resolve
+# a default SDK with xcrun, which fails with such toolchains, so no Xcode
+# environment is added for them.
+action_test(
+    name = "compile_has_no_xcode_env",
+    argv_not_contains = ["-optc-iwithsysroot/usr/include/ffi"],
+    env_not_contains = ["XCODE_VERSION_OVERRIDE"],
+    mnemonic = "HaskellBuildLibrary",
+    target_compatible_with = ["@platforms//os:macos"],
+    target_under_test = ":lib",
+)
+
+action_test(
+    name = "static_library_has_default_sdk",
+    env_contains = ["SDKROOT"],
+    env_not_contains = ["XCODE_VERSION_OVERRIDE"],
+    mnemonic = "HaskellLinkStaticLibrary",
+    target_compatible_with = ["@platforms//os:macos"],
+    target_under_test = ":lib",
+)
+
+# These need apple_support's Xcode cc toolchain. The macOS bindist bzlmod CI
+# job runs them with that toolchain, see .github/workflows/workflow.yaml.
+action_test(
+    name = "compile_has_xcode_env",
+    argv_contains = ["-optc-iwithsysroot/usr/include/ffi"],
+    env_contains = ["XCODE_VERSION_OVERRIDE"],
+    mnemonic = "HaskellBuildLibrary",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:macos"],
+    target_under_test = ":lib",
+)
+
+action_test(
+    name = "static_library_has_xcode_env",
+    env_contains = ["XCODE_VERSION_OVERRIDE"],
+    env_not_contains = ["SDKROOT"],
+    mnemonic = "HaskellLinkStaticLibrary",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:macos"],
+    target_under_test = ":lib",
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
