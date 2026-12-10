@@ -103,6 +103,23 @@ bazel_dep(
     dev_dependency = True,
 )
 
+# For //tests/ghc_cc_env, whose Xcode tests CI runs with
+# --extra_toolchains=@local_config_apple_cc_toolchains//:all. The macOS
+# configs set BAZEL_USE_CPP_ONLY_TOOLCHAIN, which keeps these toolchains empty
+# otherwise.
+bazel_dep(
+    name = "apple_support",
+    version = "1.18.0",
+    dev_dependency = True,
+)
+
+apple_cc_configure = use_extension(
+    "@apple_support//crosstool:setup.bzl",
+    "apple_cc_configure_extension",
+    dev_dependency = True,
+)
+use_repo(apple_cc_configure, "local_config_apple_cc_toolchains")
+
 bazel_dep(name = "cgrindel_bazel_starlib", version = "0.21.0")
 bazel_dep(name = "rules_shell", version = "0.10.0")
 
