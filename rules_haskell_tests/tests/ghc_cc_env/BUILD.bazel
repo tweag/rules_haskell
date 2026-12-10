@@ -50,7 +50,7 @@ action_test(
 )
 
 # These need apple_support's Xcode cc toolchain. The macOS bindist bzlmod CI
-# job runs them with that toolchain, see .github/workflows/workflow.yaml.
+# job runs them with that toolchain, see .github/workflows/build-and-test.yaml.
 action_test(
     name = "compile_has_xcode_env",
     argv_contains = ["-optc-iwithsysroot/usr/include/ffi"],
