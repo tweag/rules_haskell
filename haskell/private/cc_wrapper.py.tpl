@@ -1042,10 +1042,23 @@ def run_cc_print_file_name(filename, args):
 # --------------------------------------------------------------------
 
 
+def cc_runfiles_path(path):
+    """Map an execroot-relative path of the cc to its runfiles path.
+
+    Files of external repositories are found in the runfiles under the name
+    of their repository, not under `<workspace>/external/<repo>`.
+    """
+    if path.startswith("external/"):
+        return path[len("external/"):]
+    return "/".join([WORKSPACE, path])
+
+
 def find_cc():
     """Find the path to the actual compiler executable."""
     if os.path.isfile(CC):
         cc = CC
+    elif is_windows() and os.path.isfile(CC + ".exe"):
+        cc = CC + ".exe"
     else:
         # On macOS CC is a relative path to a wrapper script. If we're
         # being called from a GHCi REPL then we need to find this wrapper
@@ -1058,11 +1071,11 @@ def find_cc():
                 r = bazel_runfiles.CreateManifestBased(manifest_path)
             elif exe_path is not None and os.path.isfile(exe_path):
                 r = bazel_runfiles.CreateDirectoryBased(exe_path + ".runfiles")
-        cc = r.Rlocation("/".join([WORKSPACE, CC]))
+        cc = r.Rlocation(cc_runfiles_path(CC))
         if cc is None and is_windows():
             # We must use "/" instead of os.path.join on Windows, because the
             # Bazel runfiles_manifest file uses "/" separators.
-            cc = r.Rlocation("/".join([WORKSPACE, CC + ".exe"]))
+            cc = r.Rlocation(cc_runfiles_path(CC + ".exe"))
         if cc is None:
             sys.stderr.write("CC not found '{}'.\n".format(CC))
             sys.exit(1)
