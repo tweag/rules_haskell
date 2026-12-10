@@ -95,6 +95,27 @@ class PythonFindCcTest(FindCcTestCase):
         with self.assertRaises(SystemExit):
             self.find_cc("linux", "external/llvm/bin/clang", {})
 
+    def touch(self, path):
+        with open(path, "w"):
+            pass
+
+    def test_windows_finds_compiler_without_exe_suffix(self):
+        cc = os.path.join(self.dir.name, "gcc")
+        self.touch(cc + ".exe")
+        self.assertEqual(self.find_cc("windows", cc, {}), cc + ".exe")
+
+    def test_windows_keeps_exe_suffix(self):
+        cc = os.path.join(self.dir.name, "gcc.exe")
+        self.touch(cc)
+        self.assertEqual(self.find_cc("windows", cc, {}), cc)
+
+    def test_existing_path_is_kept(self):
+        cc = os.path.join(self.dir.name, "gcc")
+        self.touch(cc)
+        self.touch(cc + ".exe")
+        self.assertEqual(self.find_cc("windows", cc, {}), cc)
+        self.assertEqual(self.find_cc("linux", cc, {}), cc)
+
 
 class BashFindCcTest(FindCcTestCase):
     """Tests the Bash wrapper, which Windows exec platforms use."""
