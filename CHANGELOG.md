@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+* `nix_haskell_toolchains.new` accepts a `cc_toolchain` attribute which, when enabled,
+  configures a Nixpkgs CC toolchain from the compiler that the selected GHC was built with.
+  The generated toolchains are registered through `@all_nix_cc_toolchains//:all`.
+
 ## [1.0] 2024-09-23
 
 [1.0]: https://github.com/tweag/rules_haskell/compare/v0.19...v1.0

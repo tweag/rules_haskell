@@ -1,12 +1,21 @@
 """ The `new` tag from this module extension follows the interface of the
 `haskell_register_ghc_nixpkgs` repository rule to configure nix-based
-haskell toolchains, as well as a companion posix toolchains.
+haskell toolchains, as well as companion posix and (optionally) C/C++ toolchains.
+
+On Linux, the C/C++ toolchain is derived from the compiler that GHC was configured with,
+so that C/C++ code linked into Haskell binaries uses the same compiler that is
+recorded in GHC's `settings` file. On Darwin the default nixpkgs C/C++ compiler is used.
 
 Once posix toolchains can be registered directly via the rules_nixpkgs_posix module,
 the handling of these toolchains could be removed from this extension.
 """
 
 load("@rules_haskell//extensions:haskell_toolchains.bzl", "all_toolchains")
+load("@rules_haskell//haskell:private/get_cpu_value.bzl", "get_cpu_value")
+load(
+    "@rules_nixpkgs_cc//:cc.bzl",
+    "nixpkgs_cc_configure",
+)
 load(
     "@rules_nixpkgs_core//:nixpkgs.bzl",
     "nixpkgs_package",
@@ -42,6 +51,42 @@ toolchain(
         workspace = workspace,
         exec_constraints = exec_constraints,
     )
+
+def _nixpkgs_cc_toolchain_declaration(mctx, cc_repo_name, exec_constraints = [], target_constraints = []):
+    exec_constraints, target_constraints = ensure_constraints_pure(
+        default_constraints = default_constraints(mctx),
+        exec_constraints = exec_constraints,
+        target_constraints = target_constraints,
+    )
+    cpu = get_cpu_value(mctx)
+    return """
+toolchain(
+    name = "{{}}",
+    toolchain = "@{cc_repo_name}//:cc-compiler-{cpu}",
+    toolchain_type = "@rules_cc//cc:toolchain_type",
+    exec_compatible_with = {exec_constraints},
+    target_compatible_with = {target_constraints},
+)
+    """.format(
+        cc_repo_name = cc_repo_name,
+        cpu = cpu,
+        exec_constraints = exec_constraints,
+        target_constraints = target_constraints,
+    )
+
+def _ghc_cc_nix_file_content(new_tag):
+    """Return a Nix expression evaluating to the compiler GHC was configured with.
+
+    `ghc.stdenv.cc` is the compiler from the stdenv GHC was built with, so it
+    matches the compiler recorded in GHC's `settings` file.
+    """
+    if new_tag.attribute_path:
+        ghc_expr = "(import <nixpkgs> {{}}).{}".format(new_tag.attribute_path)
+    elif new_tag.nix_file:
+        ghc_expr = "import $(location {})".format(new_tag.nix_file)
+    else:
+        ghc_expr = "({})".format(new_tag.nix_file_content)
+    return "{}.stdenv.cc".format(ghc_expr)
 
 _new_tag = tag_class(
     attrs = {
@@ -114,6 +159,16 @@ _new_tag = tag_class(
         "target_constraints": attr.string_list(
             doc = "See [haskell_register_ghc_nixpkgs](nixpkgs.html#haskell_register_ghc_nixpkgs-target_constraints)",
         ),
+        "cc_toolchain": attr.bool(
+            doc = """Whether to create a CC toolchain from the C/C++ compiler that GHC was configured with.
+
+            The compiler is inferred from the same Nix expression that provides GHC, so that
+            C/C++ code compiled by Bazel uses a compiler matching the one recorded in GHC's
+            `settings` file. The generated toolchains are exposed in the
+            `all_nix_cc_toolchains` repository. Only the first such toolchain in the
+            module graph is registered (as `rules_haskell_nix_cc`); later ones only get a
+            a warning.""",
+        ),
     },
     doc = "Declare a new nix-based haskell toolchain. See [haskell_register_ghc_nixpkgs](nixpkgs.html#haskell_register_ghc_nixpkgs)",
 )
@@ -167,6 +222,8 @@ def _nix_haskell_toolchains_impl(mctx):
     toolchains_configurations = {}
     haskell_toolchain_ids = []  # Used to track the order of the toolchains
     posix_toolchains = []
+    cc_toolchains = []
+    cc_registered = False
     for module in mctx.modules:
         for (index, new_tag) in enumerate(module.tags.new):
             name = "{}_{}_{}".format(module.name, module.version, index)
@@ -207,6 +264,41 @@ def _nix_haskell_toolchains_impl(mctx):
                     workspace = nixpkgs_sh_posix_repo_name,
                 ),
             )
+
+            if new_tag.cc_toolchain:
+                is_first_cc = not cc_registered
+                if is_first_cc:
+                    cc_registered = True
+                    nixpkgs_cc_repo_name = "rules_haskell_nix_cc"
+                    cc_kwargs = {}
+                    if not mctx.os.name.startswith("mac"):
+                        # On Darwin, rules_nixpkgs_cc only wraps the compiler
+                        # for Bazel when no nix expression is given.
+                        cc_kwargs["nix_file_content"] = _ghc_cc_nix_file_content(new_tag)
+                        cc_kwargs["nix_file_deps"] = new_tag.nix_file_deps + ([new_tag.nix_file] if new_tag.nix_file else [])
+                    nixpkgs_cc_configure(
+                        name = nixpkgs_cc_repo_name,
+                        nixopts = new_tag.nixopts,
+                        repositories = new_tag.repositories,
+                        repository = new_tag.repository,
+                        exec_constraints = new_tag.exec_constraints,
+                        target_constraints = new_tag.target_constraints,
+                        register = False,
+                        cc_std = "c++17",
+                        **cc_kwargs
+                    )
+                    cc_toolchains.append(
+                        _nixpkgs_cc_toolchain_declaration(
+                            mctx = mctx,
+                            cc_repo_name = nixpkgs_cc_repo_name,
+                            exec_constraints = new_tag.exec_constraints,
+                            target_constraints = new_tag.target_constraints,
+                        ),
+                    )
+                else:
+                    # XXX maybe support isolated extensions here?
+                    print("WARNING: module {} declares a cc toolchain, but only the first one in the module graph is registered.".format(module.name))  # buildifier: disable=print
+
             haskell_toolchain_ids.append((module.name, module.version, index))
             toolchains_configurations[(module.name, module.version, index)] = {
                 "version": new_tag.version,
@@ -236,6 +328,11 @@ def _nix_haskell_toolchains_impl(mctx):
     all_toolchains(
         name = "all_posix_toolchains",
         toolchains = posix_toolchains,
+    )
+
+    all_toolchains(
+        name = "all_nix_cc_toolchains",
+        toolchains = cc_toolchains,
     )
 
 nix_haskell_toolchains = module_extension(
