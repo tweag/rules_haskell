@@ -243,20 +243,22 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
 
     # Cabal has no `--enable-relocatable` on Windows, so it writes the install
     # directories verbatim into the `Paths_` module and the package
-    # configuration. On Windows we configure them relative to the execroot
-    # instead, to keep the absolute execroot out of the build outputs, and
-    # `Setup copy --destdir=<execroot>` still installs them into `pkgroot`.
+    # configuration. For libraries we configure them relative to the package
+    # root, which is the same for every target, so that no absolute execroot
+    # ends up in the outputs, and `Setup copy --destdir` installs them into
+    # `pkgroot`. Executables need absolute paths to find their data files.
     # Cabal requires an absolute `--prefix`, so the directories that would
     # default to a path under it are set explicitly, matching Cabal's Windows
     # defaults (and the `Paths_` module of generate_cabal_paths_module.py).
-    install_root = os.path.normpath(rel_pkgroot) if is_windows else pkgroot
+    relative_install = is_windows and component.startswith("lib")
+    install_root = os.path.basename(pkgroot) if relative_install else pkgroot
     # Elsewhere this is the identity: the install dirs are children of pkgroot.
     def install_dir(path):
         return os.path.join(install_root, os.path.basename(path))
     install_args = [
         "--libexecdir=" + os.path.join(install_root, "$libname"),
         "--sysconfdir=" + os.path.join(install_root, "etc"),
-    ] if is_windows else []
+    ] if relative_install else []
 
     if deps_package_db:
         # We merge databases of dependencies together assuming that they each contain only one package
@@ -372,7 +374,7 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
     # package files and then manually register the package configuration in the
     # package-db.
     # See https://github.com/haskell/cabal/issues/1317#issuecomment-1025942396
-    copy_destdir_args = ["--destdir=" + execroot] if is_windows else []
+    copy_destdir_args = ["--destdir=" + os.path.dirname(pkgroot)] if relative_install else []
     run([runghc] + runghc_args + [setup, "copy", "--verbose=0", "--builddir=" + distdir] + copy_destdir_args)
     if component.startswith("lib"):
         run([runghc] + runghc_args + [setup, "register", "--gen-pkg-config=" + os.path.join(package_database, name + ".conf"), "--verbose=0", "--builddir=" + distdir])
@@ -437,11 +439,12 @@ def make_relocatable_windows_paths(line):
         line,
         flags = re.IGNORECASE,
     )
-    # The install directories, which are configured relative to the execroot.
-    # Only match `rel_pkgroot` as a whole path, not as the tail of another path.
+    # The install directories of libraries, which are configured relative to
+    # the package root. Only match them as a whole path, not as the tail of
+    # another path.
     line = re.sub(
-        r'(?<![\w\\/.:${}+-])' + windows_path_pattern(rel_pkgroot) + r'(?![\w.+-])[^\s"]*',
-        relative_to_pkgroot(rel_pkgroot),
+        r'(?<![\w\\/.:${}+-])' + windows_path_pattern(install_root) + r'(?![\w.+-])[^\s"]*',
+        relative_to_pkgroot(install_root),
         line,
         flags = re.IGNORECASE,
     )
