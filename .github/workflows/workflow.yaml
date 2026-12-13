@@ -247,6 +247,19 @@ jobs:
           # Quote the package specifier so that it works on Windows
           bazelisk test "//..."
 
+      # The test module of `.bcr/presubmit.yml`, with each Bazel version of
+      # the BCR presubmit.  As for a user of the BCR release, none of the
+      # settings of this repository apply.  The BCR presubmit does not test
+      # Windows either.
+      - name: Build & test - BCR test module
+        if: matrix.module == 'rules_haskell' && matrix.bzlmod && runner.os != 'Windows'
+        shell: bash
+        working-directory: tests/bcr
+        run: |
+          for version in $(../bazel_versions/bcr_bazel_versions.sh ../../.bcr/presubmit.yml); do
+            USE_BAZEL_VERSION=$version bazelisk test //...
+          done
+
       - name: Build & test - rules_haskell_tests
         if: matrix.module == 'rules_haskell_tests'
         shell: bash

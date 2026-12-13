@@ -1,5 +1,5 @@
 matrix:
-  platform:
+  platform: &platforms
   - debian10
   - ubuntu2404
   - macos
@@ -10,8 +10,9 @@ matrix:
   # Exact versions: for each supported major version, its lowest supported
   # minor version and the latest one tested, updated explicitly.  The first one
   # is the `bazel_compatibility` minimum of `MODULE.bazel`, which
-  # `//tests/bazel_versions` checks.
-  bazel:
+  # `//tests/bazel_versions` checks.  The GitHub workflow runs the test module
+  # with each of them too.
+  bazel: &bazel_versions
   - 7.1.0
   - 7.7.3
 tasks:
@@ -19,7 +20,7 @@ tasks:
     name: Verify build targets
     platform: ${{ platform }}
     bazel: ${{ bazel }}
-    shell_commands:
+    shell_commands: &setup_commands
     - |
       if apt --version >/dev/null 2>/dev/null; then
         sudo apt update
@@ -39,3 +40,16 @@ tasks:
     build_targets:
     - '@rules_haskell//haskell/...'
     - '@rules_haskell//tools/...'
+bcr_test_module:
+  module_path: tests/bcr
+  matrix:
+    platform: *platforms
+    bazel: *bazel_versions
+  tasks:
+    run_test_module:
+      name: Run the test module
+      platform: ${{ platform }}
+      bazel: ${{ bazel }}
+      shell_commands: *setup_commands
+      test_targets:
+      - '//...'
