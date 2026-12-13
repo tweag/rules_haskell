@@ -23,10 +23,10 @@ bazel test //...
 bazel test //... && cd rules_haskell_tests && bazel test //...
 
 # Format check (buildifier)
-bazel run //buildifier && cd rules_haskell_tests && bazel run //buildifier
+bazel test //buildifier:buildifier_test && cd rules_haskell_tests && bazel test //buildifier:buildifier_test
 
 # Fix formatting
-bazel run //buildifier:buildifier-fix && cd rules_haskell_tests && bazel run //buildifier:buildifier-fix
+bazel run //buildifier && cd rules_haskell_tests && bazel run //buildifier
 
 # Build documentation
 bazel build //docs:api_html
