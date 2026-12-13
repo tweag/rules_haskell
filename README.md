@@ -359,13 +359,13 @@ Starlark code in this project is formatted according to the output of
 [buildifier]. You can check that the formatting is correct using:
 
 ```
-$ bazel run //buildifier && cd rules_haskell_tests && bazel run //buildifier
+$ bazel test //buildifier:buildifier_test && cd rules_haskell_tests && bazel test //buildifier:buildifier_test
 ```
 
 If tests fail then run the following to fix the formatting:
 
 ```
-$ git rebase --exec "bazel run //buildifier:buildifier-fix && cd rules_haskell_tests && bazel run //buildifier:buildifier-fix" <first commit>
+$ git rebase --exec "bazel run //buildifier && cd rules_haskell_tests && bazel run //buildifier" <first commit>
 ```
 
 where `<first commit>` is the first commit in your pull request.
