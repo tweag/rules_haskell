@@ -41,6 +41,19 @@ shellcheck(
 )
 
 shellcheck(
+    name = "bazel_versions_test",
+    args = [
+        "$(location @rules_haskell//tests/bazel_versions:bazel_versions_test.sh)",
+        "$(location @rules_haskell//tests/bazel_versions:bcr_bazel_versions.sh)",
+    ],
+    data = [
+        "@rules_haskell//tests/bazel_versions:bazel_versions_test.sh",
+        "@rules_haskell//tests/bazel_versions:bcr_bazel_versions.sh",
+    ],
+    sh_flavor = "bash",
+)
+
+shellcheck(
     name = "start-script",
     args = ["$(location @rules_haskell//:start)"],
     data = ["@rules_haskell//:start"],
