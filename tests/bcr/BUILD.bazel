@@ -1,0 +1,33 @@
+load(
+    "@rules_haskell//haskell:defs.bzl",
+    "haskell_binary",
+    "haskell_library",
+    "haskell_test",
+    "haskell_toolchain_library",
+)
+
+haskell_toolchain_library(name = "base")
+
+haskell_library(
+    name = "greeting",
+    srcs = ["Greeting.hs"],
+    deps = [":base"],
+)
+
+haskell_binary(
+    name = "hello",
+    srcs = ["Main.hs"],
+    deps = [
+        ":base",
+        ":greeting",
+    ],
+)
+
+haskell_test(
+    name = "greeting_test",
+    srcs = ["Test.hs"],
+    deps = [
+        ":base",
+        ":greeting",
+    ],
+)

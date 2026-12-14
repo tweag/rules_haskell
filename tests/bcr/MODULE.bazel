@@ -1,0 +1,7 @@
+module(name = "rules_haskell_e2e")
+
+bazel_dep(name = "rules_haskell")
+local_path_override(
+    module_name = "rules_haskell",
+    path = "../..",
+)

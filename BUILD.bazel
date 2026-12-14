@@ -18,7 +18,15 @@ exports_files(
         "non_module_dev_deps.bzl",
         "non_module_dev_deps_2.bzl",
     ],
-    visibility = ["//buildifier:__pkg__"],
+    visibility = [
+        "//buildifier:__pkg__",
+        "//tests/bazel_versions:__pkg__",
+    ],
+)
+
+exports_files(
+    [".bcr/presubmit.yml"],
+    visibility = ["//tests/bazel_versions:__pkg__"],
 )
 
 filegroup(

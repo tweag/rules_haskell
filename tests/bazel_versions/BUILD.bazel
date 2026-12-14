@@ -1,0 +1,37 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+exports_files(
+    [
+        "bazel_versions_test.sh",
+        "bcr_bazel_versions.sh",
+    ],
+    visibility = ["//tests/shellcheck:__pkg__"],
+)
+
+sh_test(
+    name = "bazel_versions_test",
+    size = "small",
+    srcs = ["bazel_versions_test.sh"],
+    args = [
+        "$(rootpath :bcr_bazel_versions.sh)",
+        "$(rootpath //:MODULE.bazel)",
+        "$(rootpath //:.bcr/presubmit.yml)",
+        "$(rootpath //haskell:private/versions.bzl)",
+    ],
+    data = [
+        ":bcr_bazel_versions.sh",
+        "//:.bcr/presubmit.yml",
+        "//:MODULE.bazel",
+        "//haskell:private/versions.bzl",
+    ],
+    # It checks files that are the same on every platform, and Windows lacks
+    # the runfiles tree that `rootpath` needs.
+    tags = ["dont_test_on_windows"],
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
