@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [Unreleased]
+
+### Added
+
+* `MODULE.bazel` declares `bazel_compatibility = [">=7.1.0"]`, so in bzlmod
+  mode, Bazel refuses older versions with a clear message.  Bazel 6 already
+  failed in bzlmod mode, as `rules_java` 7.4.0 requires Bazel 7.
+
 ## [1.0] 2024-09-23
 
 [1.0]: https://github.com/tweag/rules_haskell/compare/v0.19...v1.0

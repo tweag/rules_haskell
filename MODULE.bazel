@@ -1,6 +1,9 @@
 module(
     name = "rules_haskell",
     version = "1.0",
+    # The minimum Bazel version supported in bzlmod mode.
+    # `//tests/bazel_versions` checks that the other files that name it agree.
+    bazel_compatibility = [">=7.1.0"],
 )
 
 bazel_dep(
