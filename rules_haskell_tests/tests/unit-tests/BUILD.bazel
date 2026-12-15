@@ -1,5 +1,6 @@
 load(
     ":tests.bzl",
+    "cabal_resource_set_test",
     "create_rpath_entry_test",
     "dedup_on_test",
     "parent_dir_path_test",
@@ -122,6 +123,10 @@ create_rpath_entry_test(
 
 dedup_on_test(
     name = "dedup_on_test",
+)
+
+cabal_resource_set_test(
+    name = "cabal_resource_set_test",
 )
 
 filegroup(
