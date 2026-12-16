@@ -326,6 +326,9 @@ def _haskell_toolchain_libraries(ctx, libraries):
 
     return HaskellToolchainLibraries(libraries = library_dict)
 
+def _is_profiling_file(f):
+    return f.extension == "p_hi" or f.basename.endswith("_p.a")
+
 def _haskell_toolchain_impl(ctx):
     numeric_version = [int(x) for x in ctx.attr.version.split(".")]
     if numeric_version == [8, 10, 1] or numeric_version == [8, 10, 2]:
@@ -369,6 +372,8 @@ def _haskell_toolchain_impl(ctx):
 
     # Get the libdir and docdir paths
     libdir = ctx.files.libdir
+    if ctx.var["COMPILATION_MODE"] != "dbg":
+        libdir = [f for f in libdir if not _is_profiling_file(f)]
     if ctx.attr.libdir_path:
         libdir_path = ctx.attr.libdir_path
     elif libdir:
