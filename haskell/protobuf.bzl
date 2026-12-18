@@ -190,6 +190,8 @@ def _haskell_proto_aspect_impl(target, ctx):
         "tools": [],
         "_cc_toolchain": ctx.attr._cc_toolchain,
         "exports": [],
+        # The linker of the toolchain applies.
+        "linker": None,
     }
 
     patched_ctx = struct(

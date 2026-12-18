@@ -26,6 +26,7 @@
 #     , "is_windows": boolean          # this is a windows build
 #     , "workspace": string            # workspace name
 #     , "ghc_cc_args":  list of string # cc flags for ghc
+#     , "linker_dir": string or null   # directory of the custom linker, see haskell/private/linker.bzl
 #     }
 # , "generate_paths_module": boolean # whether to generate a paths_module
 # , "ghc_version": List of int       # version of ghc
@@ -322,6 +323,10 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
     if deps_package_db:
         path_args.append("--package-db={}".format(deps_package_db))
 
+    linker_dir = toolchain_info["linker_dir"]
+    if linker_dir:
+        linker_dir = os.path.join(cfg_execroot, linker_dir)
+
     run([runghc] + runghc_args + [setup, "configure", \
         component, \
         "--verbose=0", \
@@ -336,10 +341,15 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
         "--enable-deterministic", \
         ] +
         [ "--ghc-option=-ghcversion-file=" + f for f in [ghcversion_file()] if f ] +
-        [ "--ghc-option=" + flag.replace("$CC", cc).replace("$LD", ld) for flag in toolchain_info["ghc_cc_args"] ] +
+        [ "--ghc-option=" + flag.replace("$CC", cc).replace("$LD", ld).replace("$LINKER_DIR", linker_dir or "") for flag in toolchain_info["ghc_cc_args"] ] +
         [ "--hsc2hs-option=-c" + cc,
           "--hsc2hs-option=-l" + cc,
         ] +
+        # Cabal does not pass the `--ghc-option`s above to Haddock, which
+        # links for Template Haskell, too.
+        ([ "--hsc2hs-option=--lflag=-B" + linker_dir,
+           "--haddock-option=--optghc=-optl-B" + linker_dir,
+        ] if linker_dir else []) +
         [ "--ghc-option=-optl@" + os.path.join(cfg_execroot, f) for f in [extra_ldflags_file] if f ] +
         enable_relocatable_flags + \
         [ \

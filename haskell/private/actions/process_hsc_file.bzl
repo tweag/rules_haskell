@@ -34,6 +34,11 @@ def process_hsc_file(hs, cc, hsc_flags, hsc_inputs, hsc_file):
     args.add_all(cc.cpp_flags, format_each = "--cflag=%s")
     args.add_all(cc.compiler_flags, format_each = "--cflag=%s")
     args.add_all(cc.include_args, format_each = "--cflag=%s")
+
+    # See haskell/private/linker.bzl, also for why this comes before the link
+    # flags of the C++ toolchain.
+    if hs.linker:
+        args.add("--lflag=-B" + hs.linker.dir)
     args.add_all(cc.linker_flags, format_each = "--lflag=%s")
 
     # If are building fully-statically-linked binaries, we need to ensure that
@@ -69,6 +74,7 @@ def process_hsc_file(hs, cc, hsc_flags, hsc_inputs, hsc_file):
             depset([hsc_file]),
             depset(hsc_inputs),
             depset(hs.toolchain.bindir),
+            hs.linker.files if hs.linker else depset(),
         ]),
         outputs = [hs_out],
         mnemonic = "HaskellHsc2hs",
@@ -91,7 +97,7 @@ def process_hsc_file(hs, cc, hsc_flags, hsc_inputs, hsc_file):
             ),
         arguments = [args],
         env = env,
-        tools = [cc.tools.cc.as_tool],
+        tools = [cc.tools.cc.as_tool] + ([hs.linker.files_to_run] if hs.linker else []),
     )
 
     idir = paths.join(

@@ -505,6 +505,7 @@ filegroup(
         "//tests/library-with-static-cc-dep:all_files",
         "//tests/library-with-sysdeps:all_files",
         "//tests/library-with-sysincludes:all_files",
+        "//tests/linker:all_files",
         "//tests/multi_repl:all_files",
         "//tests/package-id-clash:all_files",
         "//tests/package-id-clash-binary:all_files",

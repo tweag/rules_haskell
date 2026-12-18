@@ -21,6 +21,7 @@ load(":private/context.bzl", "haskell_context")
 load(":private/dependencies.bzl", "gather_dep_info")
 load(":private/expansions.bzl", "expand_make_variables")
 load(":private/get_cpu_value.bzl", "get_cpu_value")
+load(":private/linker.bzl", "haskell_linker_info")
 load(":private/mode.bzl", "is_profiling_enabled")
 load(
     ":private/path_utils.bzl",
@@ -156,7 +157,8 @@ def _cabal_toolchain_info(hs, cc, workspace_name, runghc):
         strip = cc.tools.strip,
         is_windows = hs.toolchain.is_windows,
         workspace = workspace_name,
-        ghc_cc_args = ghc_cc_program_args(hs, "$CC", "$LD"),
+        ghc_cc_args = ghc_cc_program_args(hs, "$CC", "$LD", "$LINKER_DIR" if hs.linker else None),
+        linker_dir = hs.linker.dir if hs.linker else None,
     )
 
 def _prepare_cabal_inputs(
@@ -388,6 +390,7 @@ def _prepare_cabal_inputs(
             setup_dep_info.hs_libraries,
             dep_info.interface_dirs,
             dep_info.hs_libraries,
+            hs.linker.files if hs.linker else depset(),
         ],
     )
     runfiles_direct = runfiles_libs if static_binary else dynamic_libs
@@ -425,6 +428,7 @@ def _haskell_cabal_args_impl(ctx):
         ignore_setup = ignore_setup,
         static_binary = static_binary,
         with_haddock = with_haddock,
+        linker = haskell_linker_info(ctx, ctx.attr.linker, ctx.label.name + "_linker"),
     )
     return [cabal_args]
 
@@ -451,12 +455,22 @@ haskell_cabal_args = rule(
             doc = """Whether to build haddock docs for Haskell modules. Some components do not contain
             Haskell code and no haddock output will be generated.""",
         ),
+        "linker": attr.label(
+            executable = True,
+            cfg = "exec",
+            doc = """The linker to use for this package, instead of the one of the toolchain.
+            See the `linker` attribute of [haskell_toolchain](toolchain.html#haskell_toolchain-linker).
+            Note, it also applies when GHC compiles Template Haskell splices.""",
+        ),
     },
     provides = [HaskellCabalArgsInfo],
 )
 
 def _haskell_cabal_library_impl(ctx):
-    hs = haskell_context(ctx)
+    hs = haskell_context(
+        ctx,
+        linker = ctx.attr.cabal_args[HaskellCabalArgsInfo].linker if ctx.attr.cabal_args else None,
+    )
     dep_info = gather_dep_info(ctx.attr.name, ctx.attr.deps)
     setup_dep_info = gather_dep_info(ctx.attr.name, ctx.attr.setup_deps)
     setup_deps = all_dependencies_package_ids(ctx.attr.setup_deps)
@@ -616,6 +630,7 @@ def _haskell_cabal_library_impl(ctx):
         inputs = depset([json_args], transitive = [c.inputs]),
         tools = attr_tools +
                 [c.cabal_wrapper, ctx.executable._runghc, hs.toolchain.cc_wrapper.as_tool] +
+                ([hs.linker.files_to_run] if hs.linker else []) +
                 hs.tools_config.tools_for_ghc,
         outputs = outputs,
         env = c.env,
@@ -840,7 +855,10 @@ build times, and does not require drafting a `.cabal` file.
 )
 
 def _haskell_cabal_binary_impl(ctx):
-    hs = haskell_context(ctx)
+    hs = haskell_context(
+        ctx,
+        linker = ctx.attr.cabal_args[HaskellCabalArgsInfo].linker if ctx.attr.cabal_args else None,
+    )
     dep_info = gather_dep_info(ctx.attr.name, ctx.attr.deps)
     setup_dep_info = gather_dep_info(ctx.attr.name, ctx.attr.setup_deps)
     setup_deps = all_dependencies_package_ids(ctx.attr.setup_deps)
@@ -941,6 +959,7 @@ def _haskell_cabal_binary_impl(ctx):
         ],
         tools = attr_tools +
                 [c.cabal_wrapper, ctx.executable._runghc, hs.toolchain.cc_wrapper.as_tool] +
+                ([hs.linker.files_to_run] if hs.linker else []) +
                 hs.tools_config.tools_for_ghc,
         env = c.env,
         mnemonic = "HaskellCabalBinary",

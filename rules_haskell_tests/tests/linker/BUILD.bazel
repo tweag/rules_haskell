@@ -1,0 +1,90 @@
+# Tests for the `linker` attribute. The test code only links, and only loads
+# in Template Haskell splices, with the linker `:test_ld`, see `test_ld.sh`.
+
+load("@rules_haskell//haskell:cabal.bzl", "haskell_cabal_args", "haskell_cabal_library")
+load(
+    "@rules_haskell//haskell:defs.bzl",
+    "haskell_library",
+    "haskell_test",
+)
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+
+package(default_testonly = 1)
+
+_TAGS = [
+    # `test_ld.sh` relies on GNU ld options.
+    "dont_test_on_darwin",
+    "dont_test_on_windows",
+    # With profiling, GHC runs Template Haskell splices in `ghc-iserv-prof`,
+    # which loads the object files itself, without the linker.
+    "skip_profiling",
+]
+
+sh_binary(
+    name = "test_ld",
+    srcs = ["test_ld.sh"],
+)
+
+haskell_library(
+    name = "lib",
+    srcs = [
+        "Marker.hs",
+        "TH.hs",
+    ],
+    linker = ":test_ld",
+    tags = _TAGS,
+    deps = [
+        "//tests/hackage:base",
+        "//tests/hackage:template-haskell",
+    ],
+)
+
+haskell_test(
+    name = "linker",
+    srcs = ["Main.hs"],
+    linker = ":test_ld",
+    tags = _TAGS,
+    deps = [
+        ":lib",
+        "//tests/hackage:base",
+    ],
+)
+
+haskell_cabal_args(
+    name = "cabal_args",
+    linker = ":test_ld",
+)
+
+haskell_cabal_library(
+    name = "linker-test",
+    srcs = [
+        "Marker.hs",
+        "TH.hs",
+        "linker-test.cabal",
+    ],
+    cabal_args = ":cabal_args",
+    tags = _TAGS,
+    version = "0.1.0.0",
+    deps = [
+        "//tests/hackage:base",
+        "//tests/hackage:template-haskell",
+    ],
+)
+
+haskell_test(
+    name = "linker-cabal",
+    srcs = ["Main.hs"],
+    linker = ":test_ld",
+    tags = _TAGS,
+    deps = [
+        ":linker-test",
+        "//tests/hackage:base",
+    ],
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)

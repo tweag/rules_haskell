@@ -99,7 +99,12 @@ def _haskell_doctest_single(target, ctx):
         ctx,
         override_cc_toolchain = hs.tools_config.maybe_exec_cc_toolchain,
     )
-    args.add_all(ghc_cc_program_args(hs, cc.tools.cc.executable.path, cc.tools.ld))
+    args.add_all(ghc_cc_program_args(
+        hs,
+        cc.tools.cc.executable.path,
+        cc.tools.ld,
+        hs.linker.dir if hs.linker else None,
+    ))
 
     doctest_log = ctx.actions.declare_file(
         "doctest-log-" + ctx.label.name + "-" + target.label.name,
@@ -140,6 +145,7 @@ def _haskell_doctest_single(target, ctx):
                 toolchain.doctest +
                 [hs.tools.ghc],
             ),
+            hs.linker.files if hs.linker else depset(),
         ]),
         outputs = [doctest_log],
         mnemonic = "HaskellDoctest",
@@ -173,7 +179,7 @@ def _haskell_doctest_single(target, ctx):
             # sandboxing altogether for doctest tests.
             "no-sandbox": "1",
         },
-        tools = [cc.tools.cc.as_tool],
+        tools = [cc.tools.cc.as_tool] + ([hs.linker.files_to_run] if hs.linker else []),
     )
     return doctest_log
 

@@ -591,7 +591,8 @@ def _haskell_repl_impl(ctx):
         "$RULES_HASKELL_EXEC_ROOT",
         cc.ld_executable,
     )
-    args.extend(['"{}"'.format(arg) for arg in ghc_cc_program_args(hs, cc_path, ld_path)])
+    linker_dir = paths.join("$RULES_HASKELL_EXEC_ROOT", hs.linker.dir) if hs.linker else None
+    args.extend(['"{}"'.format(arg) for arg in ghc_cc_program_args(hs, cc_path, ld_path, linker_dir)])
 
     # Load source files
     # Force loading by source with `:add *...`.
@@ -687,6 +688,9 @@ def _haskell_repl_impl(ctx):
         ),
         hs.toolchain.cc_wrapper.runfiles,
     ]
+    if hs.linker:
+        runfiles.append(ctx.runfiles(transitive_files = hs.linker.files))
+        runfiles.append(hs.linker.runfiles)
     if ctx.attr.collect_data:
         runfiles.append(repl_info.load_info.data_runfiles)
         runfiles.append(repl_info.dep_info.runfiles)
@@ -708,6 +712,17 @@ def _rlocationpath(ctx, file):
 def _rlocation(ctx, file):
     """Outputs a bash expression computing the runtime path of a runfile using the bash runfiles library"""
     return "$(rlocation {})".format(_rlocationpath(ctx, file))
+
+def _linker_dir_rlocation(ctx, hs):
+    """Outputs a bash expression computing the runtime path of the linker directory, or None"""
+    if not hs.linker:
+        return None
+    return "$(dirname {})".format(_rlocation(ctx, hs.linker.ld))
+
+def _linker_runfiles(ctx, hs):
+    if not hs.linker:
+        return []
+    return [ctx.runfiles(transitive_files = hs.linker.files), hs.linker.runfiles]
 
 def _hie_bios_impl(ctx):
     """Build a shell script that prints the hie-bios flags for ghcide using the bash runfiles library to recover absolute paths.
@@ -747,14 +762,14 @@ def _hie_bios_impl(ctx):
         [
             ctx.attr._bash_runfiles[DefaultInfo].default_runfiles,
             hs.toolchain.cc_wrapper.runfiles,
-        ],
+        ] + _linker_runfiles(ctx, hs),
     )
     cc_path = _rlocation(ctx, hs.toolchain.cc_wrapper.executable)
     ld_path = "$(rlocation {}{})".format(
         _rlocationpath_str(ctx, cc.ld_executable),
         ".exe" if hs.toolchain.is_windows else "",
     )
-    args.extend(ghc_cc_program_args(hs, cc_path, ld_path))
+    args.extend(ghc_cc_program_args(hs, cc_path, ld_path, _linker_dir_rlocation(ctx, hs)))
     args.extend(hs.toolchain.ghcopts)
     args.extend(repl_info.load_info.compiler_flags)
     args.extend(["-no-user-package-db"])
@@ -876,7 +891,7 @@ def _hie_bios_impl_multi(ctx):
             _rlocationpath_str(ctx, cc.ld_executable),
             ".exe" if hs.toolchain.is_windows else "",
         )
-        args.extend(["\\\"{}\\\"".format(arg) for arg in ghc_cc_program_args(hs, cc_path, ld_path)])
+        args.extend(["\\\"{}\\\"".format(arg) for arg in ghc_cc_program_args(hs, cc_path, ld_path, _linker_dir_rlocation(ctx, hs))])
         args.extend(hs.toolchain.ghcopts)
         args.extend(repl_info.load_info.compiler_flags)
         args.extend(["-no-user-package-db"])
@@ -919,7 +934,7 @@ def _hie_bios_impl_multi(ctx):
         [
             ctx.attr._bash_runfiles[DefaultInfo].default_runfiles,
             hs.toolchain.cc_wrapper.runfiles,
-        ],
+        ] + _linker_runfiles(ctx, hs),
     )
     return [DefaultInfo(
         executable = hie_bios_script,

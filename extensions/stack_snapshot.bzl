@@ -134,7 +134,7 @@ _package_tag = tag_class(
         "components_args": attr.string_dict(
             doc = """ components_args: Defines map from component to cabal settings for that package.
             The cabal settings are a target of type `haskell_cabal_args`. Currently handles empty
-            libraries and telling the build system to ignore `Setup.hs`.
+            libraries, telling the build system to ignore `Setup.hs`, and the linker.
             Use `lib` for the main library component, `exe:<exe-name>` for an executable component,
             and `lib:<sublib-name>` for a sublibrary.
             `exe` is a short-cut for `exe:<package-name>`.

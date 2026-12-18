@@ -35,6 +35,9 @@ _bindists_tag = tag_class(
         "locale": attr.string(
             doc = "[see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-locale)",
         ),
+        "linker": attr.label(
+            doc = "[see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-linker)",
+        ),
     },
     doc = """See [rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains).
     Only the first `bindists` tag is taken into account (according to the iteration order over modules).
@@ -71,6 +74,9 @@ _bindist_tag = tag_class(
         ),
         "locale": attr.string(
             doc = "[see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-locale)",
+        ),
+        "linker": attr.label(
+            doc = "[see rules_haskell_toolchains](toolchain.html#rules_haskell_toolchains-linker)",
         ),
     },
     doc = "Declares and configure a bindist haskell toolchain. See [ghc_bindist](ghc_bindist.html#ghc_bindist).",
@@ -139,6 +145,7 @@ def _haskell_toolchains_impl(mctx):
                 repl_ghci_args = bindist_tag.repl_ghci_args,
                 cabalopts = bindist_tag.cabalopts,
                 locale = bindist_tag.locale,
+                linker = str(bindist_tag.linker) if bindist_tag.linker else None,
                 register = False,
             )
             toolchain_declarations.append(
@@ -174,6 +181,7 @@ def _haskell_toolchains_impl(mctx):
                 repl_ghci_args = bindists_tag.repl_ghci_args,
                 cabalopts = bindists_tag.cabalopts,
                 locale = bindists_tag.locale,
+                linker = str(bindists_tag.linker) if bindists_tag.linker else None,
                 register = False,
                 targets = targets,
             )
