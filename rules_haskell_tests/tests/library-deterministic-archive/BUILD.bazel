@@ -1,0 +1,70 @@
+load("@rules_haskell//haskell:defs.bzl", "haskell_library", "haskell_toolchain_library")
+load("@rules_haskell//tests:inline_tests.bzl", "py_inline_test")
+
+package(default_testonly = 1)
+
+haskell_toolchain_library(name = "base")
+
+haskell_library(
+    name = "lib",
+    srcs = [
+        "A.hs",
+        "B.hs",
+    ],
+    # The test only reads the static library, which is built either way.
+    linkstatic = True,
+    deps = [":base"],
+)
+
+# ar records a date in every member header of the static library. Check that
+# all of them are zero, so the archive does not depend on when it was built.
+py_inline_test(
+    name = "static-library-has-no-dates",
+    args = ["$(rlocationpaths :lib)"],
+    data = [":lib"],
+    script = """\
+import sys
+
+archives = [r.Rlocation(arg) for arg in sys.argv[1:] if arg.endswith(".a")]
+if not archives:
+    print("no static library among", sys.argv[1:])
+    sys.exit(1)
+
+members = 0
+bad = []
+for archive in archives:
+    with open(archive, "rb") as f:
+        data = f.read()
+    if not data.startswith(b"!<arch>\\n"):
+        print(archive, "is not an ar archive")
+        sys.exit(1)
+    offset = 8
+    while offset < len(data):
+        header = data[offset:offset + 60]
+        if header[58:60] != b"`\\n":
+            print(archive, "has a malformed member header at offset", offset)
+            sys.exit(1)
+        members += 1
+        name = header[0:16].decode("ascii", "replace").strip()
+        date = header[16:28].strip()
+        size = int(header[48:58])
+        if date not in (b"", b"0"):
+            bad.append((archive, name, date.decode("ascii", "replace")))
+        offset += 60 + size + size % 2
+
+if not members:
+    print("no members in", archives)
+    sys.exit(1)
+
+for (archive, name, date) in bad:
+    print("{}: member {} has date {}".format(archive, name, date))
+sys.exit(1 if bad else 0)
+""",
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
