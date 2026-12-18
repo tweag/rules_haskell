@@ -7,6 +7,10 @@ matrix:
   mode:
     workspace: ["--noenable_bzlmod"]
     bzlmod: ["--enable_bzlmod"]
+  platform:
+  - ubuntu2404
+  - macos
+  - macos_arm64
   exclude:
     - bazel: 6.x
       mode: bzlmod
@@ -17,7 +21,7 @@ tasks:
     name: "Test Bazel {bazel} {mode} in {workdir}"
     bazel: ${{ bazel }}
     working_directory: ${{ workdir }}
-    platform: "ubuntu2204"
+    platform: ${{ platform }}
     environment:
       # haskell base uses the environment locale to decode sockets
       LANG: "C.UTF-8"
