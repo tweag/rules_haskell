@@ -56,7 +56,7 @@ jobs:
         with:
           path: ~/repo-cache
           key: repo-cache-${{ runner.os }}-${{ inputs.cache_key_prefix }}${{ inputs.nix && 'nixpkgs' || 'bindist' }}-${{ inputs.cache_version }}
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: ${{ inputs.nix }}
         with:
           nix_path: nixpkgs=${{ github.workspace }}/nixpkgs/default.nix
@@ -65,7 +65,7 @@ jobs:
             extra-substituters = https://cache.iog.io
       - name: Install just
         if: ${{ !inputs.nix }}
-        uses: extractions/setup-just@e33e0265a09d6d736e2ee1e0eb685ef1de4669ff # v3
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: '1.59.0'
       - uses: tweag/configure-bazel-remote-cache-auth@144b0b915f13a418f5eafe2f68d19564ec136c62 # v0.1.1

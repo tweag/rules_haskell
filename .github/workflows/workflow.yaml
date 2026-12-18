@@ -1,9 +1,9 @@
 name: Continuous integration
 on:
   push:
-    branches: master
+    branches: [master]
   pull_request:
-    branches: master
+    branches: [master]
   merge_group:
     branches: master
   workflow_dispatch: # allows manual triggering
@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install just
-        uses: extractions/setup-just@e33e0265a09d6d736e2ee1e0eb685ef1de4669ff # v3
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
           just-version: '1.59.0'
       - uses: tweag/configure-bazel-remote-cache-auth@144b0b915f13a418f5eafe2f68d19564ec136c62 # v0.1.1
@@ -50,16 +50,17 @@ jobs:
       - name: Lint
         run: just lint
 
-  test-nixpkgs:
-    name: Build & Test - Nixpkgs${{ matrix.os && '' }}
+  test:
+    name: Build & Test - ${{ matrix.nix && 'Nixpkgs' || 'bindist' }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         module: [rules_haskell, rules_haskell_nix, rules_haskell_tests]
-        os: [ubuntu-24.04, macos-15]
+        os: [ubuntu-24.04, macos-15, windows-2022]
         bzlmod: [true, false]
+        nix: [true, false]
         ghc:
           - 9.6.5
           - 9.8.2
@@ -67,6 +68,12 @@ jobs:
           # - 9.12.4
           # - 9.14.1
         exclude:
+          # skip non-nix for rules_haskell_nix
+          - nix: false
+            module: rules_haskell_nix
+          # skip nix on Windows
+          - nix: true
+            os: windows-2022
           - module: rules_haskell_nix
             bzlmod: false
           # TODO: in a MODULE.bazel file we declare version specific dependencies, would need to use stack snapshot json
@@ -80,53 +87,15 @@ jobs:
             os: ubuntu-24.04
           - ghc: 9.10.3
             os: macos-15
-    uses: ./.github/workflows/build-and-test.yaml
-    with:
-      os: ${{ matrix.os }}
-      module: ${{ matrix.module }}
-      bzlmod: ${{ matrix.bzlmod }}
-      nix: true
-      ghc: ${{ matrix.ghc }}
-      cache_version: '0'
-    secrets:
-      BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
-
-  test-bindist:
-    name: Build & Test - bindist${{ matrix.os && '' }}
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        module: [rules_haskell, rules_haskell_tests]
-        os: [ubuntu-24.04, macos-15, windows-2022]
-        bzlmod: [true, false]
-        ghc:
-          - 9.6.5
-          - 9.8.2
-          - 9.10.3
-          # - 9.12.4
-          # - 9.14.1
-        exclude:
-          # TODO: in a MODULE.bazel file we declare version specific dependencies, would need to use stack snapshot json
-          #       and stack config per GHC version
-          - ghc: 9.8.2
-            bzlmod: true
-          - ghc: 9.10.3
-            bzlmod: true
           # currently proto-lens-protoc (read: protoc-gen-haskell) fails with an access violation on Windows
-          - ghc: 9.6.5
-            os: windows-2022
-          - ghc: 9.8.2
-            os: windows-2022
-          - ghc: 9.10.3
-            os: windows-2022
+          # see https://github.com/tweag/rules_haskell/issues/2131
+          - os: windows-2022
     uses: ./.github/workflows/build-and-test.yaml
     with:
       os: ${{ matrix.os }}
       module: ${{ matrix.module }}
       bzlmod: ${{ matrix.bzlmod }}
-      nix: false
+      nix: ${{ matrix.nix }}
       ghc: ${{ matrix.ghc }}
       cache_version: '0'
     secrets:
@@ -166,8 +135,7 @@ jobs:
     needs:
       - lint
       - examples-bindist
-      - test-nixpkgs
-      - test-bindist
+      - test
     if: ${{ always() }}
     steps:
       - uses: cgrindel/gha_join_jobs@605424defceef3181c9fde3df903ea8ec35e267a # v1
