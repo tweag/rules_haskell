@@ -129,15 +129,13 @@ jobs:
       BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
 
   all_ci_tests:
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
+    runs-on: ubuntu-slim
+    if: ${{ always() && !cancelled() }}
     needs:
       - lint
       - examples-bindist
       - test
-    if: ${{ always() }}
     steps:
-      - uses: cgrindel/gha_join_jobs@605424defceef3181c9fde3df903ea8ec35e267a # v1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fail if a dependency failed or was cancelled
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
