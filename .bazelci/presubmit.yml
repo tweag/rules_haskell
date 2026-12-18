@@ -10,6 +10,7 @@ matrix:
   exclude:
     - bazel: 6.x
       mode: bzlmod
+      workdir: rules_haskell_tests
 
 tasks:
   check:
