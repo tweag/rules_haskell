@@ -51,6 +51,11 @@ exports_files(
     visibility = ["//tests/shellcheck:__pkg__"],
 )
 
+exports_files(
+    ["private/versions.bzl"],
+    visibility = ["//tests/bazel_versions:__pkg__"],
+)
+
 # @bazel_tools//tools does not define a bzl_library itself, instead we are
 # supposed to define our own using the @bazel_tools//tools:bzl_srcs filegroup.
 # See https://github.com/bazelbuild/skydoc/issues/166

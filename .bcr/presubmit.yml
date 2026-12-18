@@ -7,9 +7,13 @@ matrix:
   # disable Windows for now, it fails with
   # "this rule is missing dependency declarations for the following files ..."
   #- windows
+  # Exact versions: for each supported major version, its lowest supported
+  # minor version and the latest one tested, updated explicitly.  The first one
+  # is the `bazel_compatibility` minimum of `MODULE.bazel`, which
+  # `//tests/bazel_versions` checks.
   bazel:
-  - 6.x
-  - 7.x
+  - 7.1.0
+  - 7.7.3
 tasks:
   verify_targets:
     name: Verify build targets
