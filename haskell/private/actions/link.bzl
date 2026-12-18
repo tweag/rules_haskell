@@ -351,8 +351,11 @@ def link_library_static(hs, cc, _posix, _dep_info, object_files, my_pkg_id, with
             command = "{ar} $@".format(ar = cc.tools.ar),
             arguments = [args],
 
-            # Use the default macosx toolchain
-            env = {"SDKROOT": "macosx"},
+            # Use the default macosx toolchain. Apple's ar writes the
+            # modification time of each member and the current time into
+            # the archive unless ZERO_AR_DATE is set, which makes the archive
+            # differ between two runs of the same action.
+            env = {"SDKROOT": "macosx", "ZERO_AR_DATE": "1"},
         )
     else:
         hs.actions.run(
