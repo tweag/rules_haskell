@@ -44,6 +44,13 @@ HaskellCabalArgsInfo = provider(
     },
 )
 
+HaskellCabalDataInfo = provider(
+    doc = "Data files of haskell_cabal_library targets.",
+    fields = {
+        "data_dirs": "Depset of the `_data` directories of a haskell_cabal_library and of the haskell_cabal_library targets that it depends on through `deps`.",
+    },
+)
+
 def all_package_ids(lib_info):
     return lib_info.exports.to_list()
 
