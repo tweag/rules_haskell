@@ -24,6 +24,11 @@ docs:
     {{bazel}} build //docs:api_html
     {{bazel}} build //docs:guide_html
 
+# Interactively repin selected Stackage snapshot repositories.
+# Pass -i/--interactive to force GHC version prompt even when GHC_VERSION is set.
+repin *args:
+    ./scripts/repin.sh {{args}}
+
 # CI entrypoint. Set DOCS=1 to also build docs.
 ci: test
     #!/usr/bin/env bash
