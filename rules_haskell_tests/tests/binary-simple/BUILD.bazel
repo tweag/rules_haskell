@@ -2,6 +2,10 @@ load(
     "@rules_haskell//haskell:defs.bzl",
     "haskell_test",
 )
+load(
+    "//tests:analysis_tests.bzl",
+    "no_profiling_inputs_test",
+)
 
 package(default_testonly = 1)
 
@@ -12,6 +16,12 @@ haskell_test(
     tags = ["coverage-compatible"],
     visibility = ["//visibility:public"],
     deps = ["//tests/hackage:base"],
+)
+
+no_profiling_inputs_test(
+    name = "no-profiling-inputs-test",
+    mnemonic = "HaskellBuildBinary",
+    target_under_test = ":binary-simple",
 )
 
 filegroup(
