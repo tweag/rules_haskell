@@ -10,6 +10,7 @@ load(":cc.bzl", "cc_interop_info", "ghc_cc_program_args")
 load(":haddock.bzl", "generate_unified_haddock_info")
 load(":private/actions/info.bzl", "library_info_output_groups")
 load(":private/actions/link.bzl", "darwin_flags_for_linking_indirect_cc_deps")
+load(":private/cabal_resource_set.bzl", "cabal_resource_set")
 load(
     ":private/cc_libraries.bzl",
     "get_cc_libraries",
@@ -614,6 +615,7 @@ def _haskell_cabal_library_impl(ctx):
         executable = c.cabal_wrapper,
         arguments = [json_args.path],
         inputs = depset([json_args], transitive = [c.inputs]),
+        resource_set = cabal_resource_set,
         tools = attr_tools +
                 [c.cabal_wrapper, ctx.executable._runghc, hs.toolchain.cc_wrapper.as_tool] +
                 hs.tools_config.tools_for_ghc,
@@ -934,6 +936,7 @@ def _haskell_cabal_binary_impl(ctx):
         executable = c.cabal_wrapper,
         arguments = [json_args.path],
         inputs = depset([json_args], transitive = [c.inputs]),
+        resource_set = cabal_resource_set,
         outputs = [
             package_database,
             binary,
