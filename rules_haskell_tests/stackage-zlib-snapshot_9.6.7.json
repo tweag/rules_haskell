@@ -1,6 +1,6 @@
 {
-  "__GENERATED_FILE_DO_NOT_MODIFY_MANUALLY": 2135784180,
-  "all-cabal-hashes": "https://raw.githubusercontent.com/commercialhaskell/all-cabal-hashes/1f62749df787e4be0d15a1a1a6bf465efd9b9c30",
+  "__GENERATED_FILE_DO_NOT_MODIFY_MANUALLY": -1100512412,
+  "all-cabal-hashes": "https://raw.githubusercontent.com/commercialhaskell/all-cabal-hashes/ec9e2a80918c2eae713c2c5ed8e768ad1a778f85",
   "resolved": {
     "base": {"dependencies":[],"location":{"type":"core"},"name":"base","version":"4.18.3.0"},
     "bytestring": {"dependencies":[],"location":{"type":"core"},"name":"bytestring","version":"0.11.5.4"},
