@@ -70,5 +70,10 @@ test:
       *) echo "Unknown CI_MODE: {{mode}}" >&2; exit 2 ;;
     esac
 
+# Interactively repin selected Stackage snapshot repositories.
+# Pass -i/--interactive to force GHC version prompt even when GHC_VERSION is set.
+repin *args:
+    ../scripts/repin.sh {{args}}
+
 # CI entrypoint. Uses CI_MODE=nix|bindist (auto-detected from nix-shell when unset) and BZLMOD=true|false.
 ci: analysis start-script test
