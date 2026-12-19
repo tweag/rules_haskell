@@ -1,0 +1,27 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(default_testonly = 1)
+
+py_test(
+    name = "find_cc_test",
+    srcs = ["find_cc_test.py"],
+    args = [
+        "$(rlocationpath @rules_haskell//haskell:private/cc_wrapper.py.tpl)",
+        "$(rlocationpath @rules_haskell//haskell:private/cc_wrapper_windows.sh.tpl)",
+    ],
+    data = [
+        "@bazel_tools//tools/bash/runfiles",
+        "@rules_haskell//haskell:private/cc_wrapper.py.tpl",
+        "@rules_haskell//haskell:private/cc_wrapper_windows.sh.tpl",
+    ],
+    main = "find_cc_test.py",
+    tags = ["dont_test_on_windows"],
+    deps = ["@rules_python//python/runfiles"],
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
