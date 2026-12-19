@@ -1,9 +1,9 @@
-resolver: nightly-2024-02-01
+resolver: lts-23.28
 packages:
   - github: hspec/hspec
     # NOTE Keep in sync with resolver version
-    commit: "49fe0e6f55c374fad970dd879bdd1750f9253269"
-    sha256: "09d42d9e4e33644c214f65abf75b29aa71f2542be5cdb2dd7aec39ed56d6ec52"
+    commit: "1e3568a7407da53c1f090af09f0dce430072d241"
+    sha256: "072a429559bc470e233191a256c26d34285f46bc7d1ff36970cd7fe1e93d34bf"
     subdirs:
       - .
       - hspec-contrib
