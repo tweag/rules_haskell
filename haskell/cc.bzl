@@ -175,6 +175,7 @@ def cc_interop_info(ctx, override_cc_toolchain = None):
     return CcInteropInfo(
         tools = struct(**tools),
         env = env,
+        files = cc_toolchain.all_files,
         hdrs = hdrs.to_list(),
         cpp_flags = cpp_flags,
         include_args = include_args,
