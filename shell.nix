@@ -1,7 +1,7 @@
 {
   pkgs ? import ./nixpkgs { },
   docTools ? true,
-  ghcVersion ? "9.6.5",
+  ghcVersion ? "9.6.7",
 }:
 
 with pkgs;
@@ -28,12 +28,13 @@ mkShell {
 
   buildInputs = [
     just
-    go
+    go_1_25
     nix
     which
     perl
     python3
     jdk17_headless
+    yq
     # For stack_install.
     stack
     # Needed for ghcide which expects ghc in PATH.
