@@ -34,6 +34,7 @@ mkShell {
     perl
     python3
     jdk17_headless
+    yq
     # For stack_install.
     stack
     # Needed for ghcide which expects ghc in PATH.
