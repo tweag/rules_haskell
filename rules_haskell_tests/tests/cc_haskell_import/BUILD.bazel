@@ -30,6 +30,10 @@ cc_binary(
     srcs = [
         "main.c",
     ],
+    linkopts = select({
+        "@platforms//os:linux": ["-Wl,-no-pie"],
+        "//conditions:default": [],
+    }),
     tags = ["requires_threaded_rts"],
     visibility = ["//tests:__subpackages__"],
     deps = [

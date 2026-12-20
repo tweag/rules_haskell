@@ -28,6 +28,10 @@ cc_test(
         # Undefined references to libffi symbols.
         "dont_test_on_windows",
     ],
+    linkopts = select({
+        "@platforms//os:linux": ["-Wl,-no-pie"],
+        "//conditions:default": [],
+    }),
     visibility = ["//visibility:public"],
     deps = [
         ":add-one",
