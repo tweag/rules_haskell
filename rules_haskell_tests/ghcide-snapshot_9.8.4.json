@@ -1,6 +1,6 @@
 {
-  "__GENERATED_FILE_DO_NOT_MODIFY_MANUALLY": 38649480,
-  "all-cabal-hashes": "https://raw.githubusercontent.com/commercialhaskell/all-cabal-hashes/e9412a4668b83641f7c2d044a5c5408a8cdb8220",
+  "__GENERATED_FILE_DO_NOT_MODIFY_MANUALLY": 513532365,
+  "all-cabal-hashes": "https://raw.githubusercontent.com/commercialhaskell/all-cabal-hashes/7649e75636886d575d6528f0a8d8d3938093e1e8",
   "resolved": {
     "Diff": {"dependencies":["array","base","pretty"],"location":{"type":"hackage","url":"https://hackage.haskell.org/package/Diff-0.5/Diff-0.5.tar.gz"},"name":"Diff","pinned":{"cabal-sha256":"9c8a972eead9e079b90c6581fa8ef5755662c10dd075951b32b801145704afbb","sha256":"03cc84dedfb18fa693f0b0b7054d65e92c388d0657cf45ad5e9fbe3fe8b54551","url":["https://hackage.haskell.org/package/Diff-0.5/Diff-0.5.tar.gz","https://s3.amazonaws.com/hackage.fpcomplete.com/package/Diff-0.5.tar.gz"]},"version":"0.5"},
     "Glob": {"dependencies":["base","containers","directory","dlist","filepath","transformers","transformers-compat"],"location":{"type":"hackage","url":"https://hackage.haskell.org/package/Glob-0.10.2/Glob-0.10.2.tar.gz"},"name":"Glob","pinned":{"cabal-sha256":"dd2ddbecae8f84e8f4cacb5b856901a19c25ceaa11f2525d3ee88d034acb0081","sha256":"6af672ac8427d35cbd42d64142dc288feab266f0be92dae3c696e8860d8173c0","url":["https://hackage.haskell.org/package/Glob-0.10.2/Glob-0.10.2.tar.gz","https://s3.amazonaws.com/hackage.fpcomplete.com/package/Glob-0.10.2.tar.gz"]},"version":"0.10.2"},
