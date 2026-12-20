@@ -12,10 +12,10 @@ GHC_VERSION=${GHC_VERSION:="9.6.5"}
 NIXPKGS_REVISION=${NIXPKGS_REVISION:-nixos-24.05}
 
 readonly MIN_BAZEL_MAJOR=6
-readonly MIN_BAZEL_MINOR=0
+readonly MIN_BAZEL_MINOR=4
 
-readonly MAX_BAZEL_MAJOR=6
-readonly MAX_BAZEL_MINOR=5
+readonly MAX_BAZEL_MAJOR=7
+readonly MAX_BAZEL_MINOR=6
 
 stderr () {
   >&2 echo "$*"

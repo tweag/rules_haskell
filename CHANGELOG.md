@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
   configures a Nixpkgs CC toolchain from the compiler that the selected GHC was built with.
   The generated toolchains are registered through `@all_nix_cc_toolchains//:all`.
 
+### Changed
+
+* Use Bazel 7.6.0 by default
+* Minimal required Bazel version is 6.4.0
+
 ## [1.0] 2024-09-23
 
 [1.0]: https://github.com/tweag/rules_haskell/compare/v0.19...v1.0
