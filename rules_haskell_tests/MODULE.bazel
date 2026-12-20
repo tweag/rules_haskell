@@ -428,28 +428,6 @@ stack_snapshot.package(
     setup_deps = ["@stackage//:cabal-doctest"],
 )
 
-[
-    stack_snapshot.package(
-        name = package,
-    )
-    for package in [
-        "bifunctors",
-        "call-stack",
-        "c2hs",
-        "doctest",
-        "HUnit",
-        "happy",
-        "hspec",
-        "hspec-core",
-        "hspec-discover",
-        "hspec-expectations",
-        "proto-lens-runtime",
-        "quickcheck-io",
-        "transformers-compat",
-        "type-errors",
-    ]
-]
-
 # foldable1-classes-compat is just empty for GHC >= 9.6
 stack_snapshot.package(
     name = "foldable1-classes-compat",
