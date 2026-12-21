@@ -36,8 +36,9 @@ common --enable_platform_specific_config
 common:macos --repo_env=BAZEL_USE_CPP_ONLY_TOOLCHAIN=1
 
 # abseil-cpp uses clock_gettime unguarded, which requires macOS >= 10.12
-common:macos --macos_minimum_os=10.12
-common:macos --host_macos_minimum_os=10.12
+# GHC versions in nixpkgs are build targeting macOS >= 14.0
+common:macos --macos_minimum_os=14.0
+common:macos --host_macos_minimum_os=14.0
 
 # Windows Configuration
 # ---------------------
