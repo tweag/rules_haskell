@@ -5,10 +5,21 @@ local_repository(
     path = "..",
 )
 
+load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 load("@rules_haskell//haskell:private/ghc_ci.bzl", "ghc_version")
 load("@rules_haskell//haskell:private/versions.bzl", "is_at_least")
 
 ghc_version(name = "rules_haskell_ghc_version")
+
+# we require rules_java >= 7.5.0, since we need @rules_java//java:java_import.bzl
+# (can be removed once rules_java in haskell/repositories.bzl is updated)
+http_archive(
+    name = "rules_java",
+    sha256 = "4da3761f6855ad916568e2bfe86213ba6d2637f56b8360538a7fb6125abf6518",
+    urls = [
+        "https://github.com/bazelbuild/rules_java/releases/download/7.5.0/rules_java-7.5.0.tar.gz",
+    ],
+)
 
 load("@rules_haskell//haskell:repositories.bzl", "rules_haskell_dependencies")
 
