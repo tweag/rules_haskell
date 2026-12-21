@@ -415,13 +415,15 @@ haskell_library(
     ],
 )
 
-# See https://github.com/tweag/rules_haskell/issues/2127
 haskell_doc(
     name = "toto",
     tags = [
         "dont_test_on_windows",
         "requires_lz4",
-    ] + (["skip_profiling"] if GHC_VERSION == "9.8.2" else []),
+    ] + (
+        # See https://github.com/tweag/rules_haskell/issues/2127
+        ["skip_profiling"] if versions.is_at_least("9.8.1", TEST_GHC_VERSION) else []
+    ),
     deps = [":utils"],
 )
 
