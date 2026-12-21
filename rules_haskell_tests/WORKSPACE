@@ -165,7 +165,6 @@ haskell_register_ghc_nixpkgs(
     ),
     repl_ghci_args = test_repl_ghci_args,
     repository = "@nixpkgs_default",
-    version = test_ghc_version,
 )
 
 load(

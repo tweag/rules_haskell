@@ -20,27 +20,19 @@ load(
     "nixpkgs_sh_posix_configure",
 )
 
-def check_ghc_version(repository_ctx):
-    ghc_name = "ghc-{}".format(repository_ctx.attr.version)
-    result = repository_ctx.execute(["ls", "lib"])
-    bad_version = True
-    if result.return_code == 0:
-        for dir in result.stdout.splitlines():
-            if dir.endswith(ghc_name):
-                bad_version = False
-                break
-    else:
-        result = repository_ctx.execute(["pwd"])
-        fail("There is no lib folder in {}".format(result.stdout))
-    if bad_version:
-        fail(
-            """\
-GHC version does not match expected version.
-You specified {wanted}.
-Available versions:
-{actual}
-""".format(wanted = ghc_name, actual = result.stdout),
+def _ghc_version(repository_ctx):
+    # Determine the GHC version from the installed compiler rather than relying
+    # on a user-provided attribute (kept for backward compatibility).
+    version = execute_or_fail_loudly(repository_ctx, ["bin/ghc", "--numeric-version"]).stdout.strip()
+    if repository_ctx.attr.version and repository_ctx.attr.version != version:
+        # buildifier: disable=print
+        print(
+            "WARNING: rules_haskell nixpkgs GHC toolchain: attribute 'version' ('{}') does not match the inferred GHC version ('{}'); the inferred version will be used. The 'version' attribute is deprecated and will be removed in a future release.".format(
+                repository_ctx.attr.version,
+                version,
+            ),
         )
+    return version
 
 def _is_bzlmod_enabled():
     return str(Label("@rules_haskell//:BUILD.bazel")).startswith("@@")
@@ -63,13 +55,12 @@ def _ghc_nixpkgs_haskell_toolchain_impl(repository_ctx):
         basename = target.rpartition("/")[-1]
         repository_ctx.symlink(target, basename)
 
-    ghc_name = "ghc-{}".format(repository_ctx.attr.version)
-    check_ghc_version(repository_ctx)
-
-    toolchain_libraries = pkgdb_to_bzl(repository_ctx, paths, "lib/{}".format(ghc_name))["file_content"]
     locale_archive = repository_ctx.attr.locale_archive
     libdir_path = execute_or_fail_loudly(repository_ctx, ["bin/ghc", "--print-libdir"]).stdout.strip()
     docdir_path = execute_or_fail_loudly(repository_ctx, ["bin/ghc-pkg", "field", "base", "haddock-html", "--simple-output"]).stdout.strip()
+    version = _ghc_version(repository_ctx)
+
+    toolchain_libraries = pkgdb_to_bzl(repository_ctx, paths, "lib/ghc-{}".format(version))["file_content"]
     toolchain = define_rule(
         "haskell_toolchain",
         name = "toolchain-impl",
@@ -81,7 +72,7 @@ def _ghc_nixpkgs_haskell_toolchain_impl(repository_ctx):
             "@@" if _is_bzlmod_enabled() else "@",
             repository_ctx.attr.nixpkgs_ghc.workspace_name,
         )],
-        version = repr(repository_ctx.attr.version),
+        version = repr(version),
         static_runtime = repository_ctx.attr.static_runtime,
         fully_static_link = repository_ctx.attr.fully_static_link,
         ghcopts = "{} + {}".format(
@@ -125,7 +116,9 @@ _ghc_nixpkgs_haskell_toolchain = repository_rule(
     attrs = {
         # These attributes just forward to haskell_toolchain.
         # They are documented there.
-        "version": attr.string(),
+        "version": attr.string(
+            doc = "Deprecated and ignored. The GHC version is inferred from the provided nixpkgs ghc.",
+        ),
         "static_runtime": attr.bool(),
         "fully_static_link": attr.bool(),
         "ghcopts": attr.string_list(),
@@ -219,9 +212,9 @@ _ghc_nixpkgs_toolchain = repository_rule(
 HASKELL_TOOLCHAIN_REPO_NAME_SUFFIX = "_ghc_nixpkgs_haskell_toolchain"
 
 def register_ghc_from_nixpkgs_package(
-        version,
-        nixpkgs_ghc,
-        name,
+        version = "",
+        nixpkgs_ghc = None,
+        name = "rules_haskell",
         is_static = None,  # DEPRECATED. See _check_static_attributes_compatibility.
         static_runtime = None,
         fully_static_link = None,
@@ -240,7 +233,7 @@ def register_ghc_from_nixpkgs_package(
     This rule is similar [haskell_register_ghc_nixpkgs](nixpkgs.html#haskell_register_ghc_nixpkgs), but it does not setup any nix package itself.
 
     Args:
-      version: The version of the provided ghc.
+      version: Deprecated and ignored. The GHC version is inferred from the provided nixpkgs ghc.
       name: The name for this toolchain.
       nixpkgs_ghc: The label of a nix-installed ghc_binary
       is_static: Deprecated. The functionality it previously gated
@@ -259,6 +252,8 @@ def register_ghc_from_nixpkgs_package(
         See https://github.com/bazelbuild/bazel/issues/9199 for details.
       register: Whether to register the toolchain (must be set to False if bzlmod is enabled)
     """
+
+    # `version` is deprecated and ignored (kept as first arg for backward compat).
     nixpkgs_ghc_repo_name = "{}_ghc_nixpkgs".format(name)
     haskell_toolchain_repo_name = "{}{}".format(name, HASKELL_TOOLCHAIN_REPO_NAME_SUFFIX)
     toolchain_repo_name = "{}_ghc_nixpkgs_toolchain".format(name)
@@ -298,7 +293,7 @@ def register_ghc_from_nixpkgs_package(
         native.register_toolchains("@{}//:toolchain".format(toolchain_repo_name))
 
 def haskell_register_ghc_nixpkgs(
-        version,
+        version = "",
         name = "rules_haskell",
         is_static = None,  # DEPRECATED. See _check_static_attributes_compatibility.
         static_runtime = None,
@@ -340,8 +335,7 @@ def haskell_register_ghc_nixpkgs(
       ```
       haskell_register_ghc_nixpkgs(
           locale_archive = "@glibc_locales//:locale-archive",
-          atttribute_path = "haskellPackages.ghc",
-          version = "1.2.3",   # The version of GHC
+          attribute_path = "haskellPackages.ghc",
       )
       ```
 
@@ -353,6 +347,7 @@ def haskell_register_ghc_nixpkgs(
       ```
 
     Args:
+      version: Deprecated and ignored. The GHC version is inferred from the provided nixpkgs ghc.
       is_static: Deprecated. The functionality it previously gated
         (supporting GHC versions with static runtime systems) now sits under
         static_runtime, a name chosen to avoid confusion with the new flag

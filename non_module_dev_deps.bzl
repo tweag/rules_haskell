@@ -82,7 +82,6 @@ def repositories(*, bzlmod):
             version = test_ghc_version.replace(".", ""),
         ),
         repository = "@nixpkgs_default",
-        version = test_ghc_version,
         register = not bzlmod,
     )
 
