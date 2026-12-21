@@ -210,7 +210,6 @@ non_versioned_output_test(
     name = "test-haddock",
     size = "small",
     generates = [
-        "haddock/array",
         "haddock/base",
         "haddock/deepseq",
         "haddock/ghc-bignum",
@@ -223,6 +222,9 @@ non_versioned_output_test(
         "haddock/testsZShaddockZShaddock-lib-deep",
         "haddock/ghc-boot-th",
     ] + (
+        # does not produce haddock/array for GHC 9.8.4
+        ["haddock/array"] if TEST_GHC_VERSION != "9.8.4" else []
+    ) + (
         ["haddock/ghc-internal"] if versions.is_at_least("9.10.1", TEST_GHC_VERSION) else []
     ),
     target_under_test = "//tests/haddock",
