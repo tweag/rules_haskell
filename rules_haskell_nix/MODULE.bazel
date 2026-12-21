@@ -61,11 +61,9 @@ GHC_VERSION = "9.6.7"
 
 # Declare a default nix-based toolchain
 nix_haskell_toolchains.new(
-    attribute_path = "",
+    attribute_path= "haskell.compiler.ghc{}".format(GHC_VERSION.replace(".", "")),
     with_cc_toolchain = True,
-    nix_file_content = "with import <nixpkgs> {{}}; haskell.packages.ghc{}.ghc".format(GHC_VERSION.replace(".", "")),
     repository = "@nixpkgs_default",
-    version = GHC_VERSION,
 )
 use_repo(
     nix_haskell_toolchains,

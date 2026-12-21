@@ -96,7 +96,6 @@ of the compiler and all its dependencies is precisely defined in the
   )
 
   haskell_register_ghc_nixpkgs(
-      version = "X.Y.Z", # Any GHC version
       attribute_path = "ghc", # The Nix attribute path to the compiler.
       repositories = {"nixpkgs": "@nixpkgs"},
   )
@@ -584,7 +583,6 @@ Nixpkgs, replace the compiler definition with the following:
 .. code-block:: python
 
   haskell_register_ghc_nixpkgs(
-      version = "X.Y.Z", # Any GHC version
       nix_file = "//:ghc.nix",
       build_file = "@rules_haskell//haskell:ghc.BUILD",
       repositories = { "nixpkgs": "@nixpkgs" }
@@ -1007,7 +1005,6 @@ using Nix-provisioned GHC toolchains and the ``static_runtime`` and
   )
 
   haskell_register_ghc_nixpkgs(
-      version = "X.Y.Z",
       attribute_path = "staticHaskell.ghc",
       repositories = {"nixpkgs": "@nixpkgs"},
       static_runtime = True,

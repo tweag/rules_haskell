@@ -91,8 +91,7 @@ def _ghc_cc_nix_file_content(new_tag):
 _new_tag = tag_class(
     attrs = {
         "version": attr.string(
-            mandatory = True,
-            doc = "The version of ghc to install",
+            doc = "Deprecated and ignored. The GHC version is inferred from the provided nixpkgs ghc.",
         ),
         "static_runtime": attr.bool(
             doc = "See [haskell_register_ghc_nixpkgs](nixpkgs.html#haskell_register_ghc_nixpkgs-static_runtime)",
@@ -301,7 +300,6 @@ def _nix_haskell_toolchains_impl(mctx):
 
             haskell_toolchain_ids.append((module.name, module.version, index))
             toolchains_configurations[(module.name, module.version, index)] = {
-                "version": new_tag.version,
                 "name": name,
                 "static_runtime": new_tag.static_runtime,
                 "fully_static_link": new_tag.fully_static_link,

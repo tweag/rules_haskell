@@ -15,7 +15,6 @@ load("@rules_haskell//haskell:nixpkgs.bzl", "haskell_register_ghc_nixpkgs")
 haskell_register_ghc_nixpkgs(
     attribute_path = "haskell.compiler.ghc967",
     repository = "@rules_haskell//nixpkgs:default.nix",
-    version = "9.6.7",
 )
 
 load("@rules_haskell//haskell:toolchain.bzl", "rules_haskell_toolchains")

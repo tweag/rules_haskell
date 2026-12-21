@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 * Use Bazel 7.6.0 by default
 * Minimal required Bazel version is 6.4.0
+* `haskell_register_ghc_nixpkgs` / `register_ghc_from_nixpkgs_package` (and the bzlmod
+  `nix_haskell_toolchains.new` `version` attribute) no longer require a GHC version. (See [#2553])
+
+[#2553]: https://github.com/tweag/rules_haskell/pull/2553
 
 ## [1.0] 2024-09-23
 

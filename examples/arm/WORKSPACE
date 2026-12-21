@@ -93,7 +93,6 @@ haskell_register_ghc_nixpkgs(
         "@platforms//cpu:aarch64",
         "@platforms//os:linux",
     ],
-    version = "8.10.7",
 )
 
 haskell_register_ghc_nixpkgs(
