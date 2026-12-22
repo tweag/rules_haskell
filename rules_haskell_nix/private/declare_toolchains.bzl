@@ -33,6 +33,7 @@ def _declare_nix_toolchains_impl(mctx):
         kwargs = dict(toolchains[toolchain])
         kwargs["register"] = False
         kwargs["nixpkgs_ghc"] = ghc_labels[toolchain]
+        kwargs.setdefault("version", None)
         register_ghc_from_nixpkgs_package(**kwargs)
 
         haskell_toolchain_repo_name = "{}{}".format(
