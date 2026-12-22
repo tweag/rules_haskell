@@ -116,7 +116,6 @@ non_module_deps = use_extension("//:non_module_deps.bzl", "non_module_deps")
 use_repo(
     non_module_deps,
     "c2hs_repo",
-    "com_github_bazelbuild_buildtools",
     "haskell_package_repository_dummy",
     "library_repo",
     "os_info",
@@ -208,6 +207,12 @@ bazel_dep(
 local_path_override(
     module_name = "other_module",
     path = "tests/bzlmod_runfiles/other_module",
+)
+
+bazel_dep(
+    name = "buildifier_prebuilt",
+    version = "10.2.0",
+    dev_dependency = True,
 )
 
 # Go setup for buildifier

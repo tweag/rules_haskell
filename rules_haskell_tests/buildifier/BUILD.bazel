@@ -1,4 +1,4 @@
-load("@com_github_bazelbuild_buildtools//buildifier:def.bzl", "buildifier", "buildifier_test")
+load("@buildifier_prebuilt//:rules.bzl", "buildifier", "buildifier_test")
 
 # Run this to fix the errors in BUILD files.
 buildifier(
@@ -14,7 +14,6 @@ buildifier_test(
         "//:BUILD.bazel",
         "//:MODULE.bazel",
         "//:WORKSPACE",
-        "//:WORKSPACE.bzlmod",
         "//:non_module_deps.bzl",
         "//:non_module_deps_1.bzl",
         "//:non_module_deps_2.bzl",

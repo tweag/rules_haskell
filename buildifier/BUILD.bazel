@@ -1,4 +1,4 @@
-load("@com_github_bazelbuild_buildtools//buildifier:def.bzl", "buildifier", "buildifier_test")
+load("@buildifier_prebuilt//:rules.bzl", "buildifier", "buildifier_test")
 
 buildifier_exclude_patterns = [
     "./vendor/**",
@@ -28,7 +28,6 @@ buildifier_test(
         "//:BUILD.bazel",
         "//:MODULE.bazel",
         "//:WORKSPACE",
-        "//:WORKSPACE.bzlmod",
         "//:constants.bzl",
         "//:non_module_dev_deps.bzl",
         "//buildifier:all_files",
