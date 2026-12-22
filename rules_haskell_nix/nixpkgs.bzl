@@ -212,9 +212,9 @@ _ghc_nixpkgs_toolchain = repository_rule(
 HASKELL_TOOLCHAIN_REPO_NAME_SUFFIX = "_ghc_nixpkgs_haskell_toolchain"
 
 def register_ghc_from_nixpkgs_package(
-        version = "",
-        nixpkgs_ghc = None,
-        name = "rules_haskell",
+        version,  # @unused
+        nixpkgs_ghc,
+        name,
         is_static = None,  # DEPRECATED. See _check_static_attributes_compatibility.
         static_runtime = None,
         fully_static_link = None,
@@ -233,7 +233,7 @@ def register_ghc_from_nixpkgs_package(
     This rule is similar [haskell_register_ghc_nixpkgs](nixpkgs.html#haskell_register_ghc_nixpkgs), but it does not setup any nix package itself.
 
     Args:
-      version: Deprecated and ignored. The GHC version is inferred from the provided nixpkgs ghc.
+      version (unused): Deprecated and ignored. The GHC version is inferred from the provided nixpkgs ghc.
       name: The name for this toolchain.
       nixpkgs_ghc: The label of a nix-installed ghc_binary
       is_static: Deprecated. The functionality it previously gated
@@ -253,7 +253,6 @@ def register_ghc_from_nixpkgs_package(
       register: Whether to register the toolchain (must be set to False if bzlmod is enabled)
     """
 
-    # `version` is deprecated and ignored (kept as first arg for backward compat).
     nixpkgs_ghc_repo_name = "{}_ghc_nixpkgs".format(name)
     haskell_toolchain_repo_name = "{}{}".format(name, HASKELL_TOOLCHAIN_REPO_NAME_SUFFIX)
     toolchain_repo_name = "{}_ghc_nixpkgs_toolchain".format(name)
@@ -266,7 +265,6 @@ def register_ghc_from_nixpkgs_package(
 
     _ghc_nixpkgs_haskell_toolchain(
         name = haskell_toolchain_repo_name,
-        version = version,
         static_runtime = static_runtime,
         fully_static_link = fully_static_link,
         ghcopts = ghcopts,
@@ -293,7 +291,7 @@ def register_ghc_from_nixpkgs_package(
         native.register_toolchains("@{}//:toolchain".format(toolchain_repo_name))
 
 def haskell_register_ghc_nixpkgs(
-        version = "",
+        version = "",  # @unused
         name = "rules_haskell",
         is_static = None,  # DEPRECATED. See _check_static_attributes_compatibility.
         static_runtime = None,
@@ -411,7 +409,7 @@ def haskell_register_ghc_nixpkgs(
     )
 
     register_ghc_from_nixpkgs_package(
-        version = version,
+        version = None,
         nixpkgs_ghc = "@{}//:bin/ghc".format(nixpkgs_ghc_repo_name),
         name = name,
         is_static = is_static,
