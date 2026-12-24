@@ -33,3 +33,31 @@ dynamic_libraries_in_runfiles_test = analysistest.make(
         ),
     },
 )
+
+def _no_profiling_inputs_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    actions = [a for a in analysistest.target_actions(env) if a.mnemonic == ctx.attr.mnemonic]
+    asserts.true(env, len(actions) > 0, "Expected a {} action.".format(ctx.attr.mnemonic))
+    for action in actions:
+        profiling_inputs = [
+            f.path
+            for f in action.inputs.to_list()
+            if f.extension == "p_hi" or f.basename.endswith("_p.a")
+        ]
+        asserts.equals(env, [], profiling_inputs, "Expected no profiling files among the inputs outside of dbg mode.")
+
+    return analysistest.end(env)
+
+no_profiling_inputs_test = analysistest.make(
+    _no_profiling_inputs_test_impl,
+    attrs = {
+        "mnemonic": attr.string(
+            doc = "Check the inputs of the actions with this mnemonic.",
+            mandatory = True,
+        ),
+    },
+    config_settings = {
+        "//command_line_option:compilation_mode": "fastbuild",
+    },
+)
