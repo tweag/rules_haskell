@@ -506,6 +506,7 @@ filegroup(
         "//tests/library-external-workspace:all_files",
         "//tests/library-linkstatic-flag:all_files",
         "//tests/library-with-cbits:all_files",
+        "//tests/library-with-external-includes:all_files",
         "//tests/library-with-includes:all_files",
         "//tests/library-with-static-cc-dep:all_files",
         "//tests/library-with-sysdeps:all_files",

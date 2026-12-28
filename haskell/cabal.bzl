@@ -255,6 +255,7 @@ def _prepare_cabal_inputs(
         direct_cc_info.compilation_context.includes,
         direct_cc_info.compilation_context.quote_includes,
         direct_cc_info.compilation_context.system_includes,
+        direct_cc_info.compilation_context.external_includes,
     ])
     direct_lib_dirs = [file.dirname for file in direct_libs]
     runghc_args = [
