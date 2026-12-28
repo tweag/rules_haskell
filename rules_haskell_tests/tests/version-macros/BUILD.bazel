@@ -67,6 +67,16 @@ haskell_module(
     src = "HsLib.hs",
 )
 
+# Without a version the version macros are off, but ghcopts can turn them on.
+haskell_test(
+    name = "version_macros_ghcopts",
+    size = "small",
+    srcs = ["MainGhcopts.hs"],
+    ghcopts = ["-fversion-macros"],
+    main_file = "MainGhcopts.hs",
+    deps = ["//tests/hackage:base"],
+)
+
 c2hs_library(
     name = "c2hs-lib",
     srcs = ["C2hsLib.chs"],

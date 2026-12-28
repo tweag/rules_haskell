@@ -151,7 +151,10 @@ def _compilation_defaults(
         ),
         prefix = "compile-",
     )
-    compile_flags.extend(pkg_info_args)
+
+    # Put these first, so that ghcopts can override their flags, such as
+    # -fno-version-macros.
+    compile_flags = pkg_info_args + compile_flags
     hsc_flags, hsc_inputs = preprocess_hsc_flags_and_inputs(dep_info, user_compile_flags, version)
 
     # Add import hierarchy root.
