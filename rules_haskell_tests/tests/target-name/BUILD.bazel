@@ -30,6 +30,16 @@ haskell_test(
     ],
 )
 
+# The slash must not reach the name of the package that holds the link flags.
+haskell_test(
+    name = "nested/bin0",
+    srcs = ["Main.hs"],
+    deps = [
+        ":lib0-a_Aa",
+        "//tests/hackage:base",
+    ],
+)
+
 filegroup(
     name = "all_files",
     testonly = True,

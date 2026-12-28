@@ -265,7 +265,7 @@ def create_link_config(hs, posix, cc_libraries_info, libraries_to_link, binary, 
         pic = pic,
     )
 
-    package_name = target_unique_name(hs, "link-config").replace("_", "-").replace("@", "-")
+    package_name = target_unique_name(hs, "link-config").replace("_", "-").replace("@", "-").replace("/", "-")
     conf_path = paths.join(dirprefix, package_name, package_name + ".conf")
     conf_file = hs.actions.declare_file(conf_path)
     libs = cc_static_libs + cc_dynamic_libs
