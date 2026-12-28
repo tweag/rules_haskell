@@ -1,0 +1,26 @@
+load("@rules_haskell//haskell:cabal.bzl", "haskell_cabal_library")
+load("@rules_haskell//haskell:defs.bzl", "haskell_toolchain_library")
+
+package(default_testonly = 1)
+
+haskell_toolchain_library(name = "base")
+
+# Cabal only reads a Setup script next to the .cabal file, so the one in the
+# subdirectory must not be used.
+haskell_cabal_library(
+    name = "lib",
+    srcs = [
+        "Lib.hs",
+        "example/Setup.hs",
+        "lib.cabal",
+    ],
+    version = "0.1.0.0",
+    deps = [":base"],
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
