@@ -33,3 +33,29 @@ dynamic_libraries_in_runfiles_test = analysistest.make(
         ),
     },
 )
+
+def _no_cc_coverage_flags_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    flags_files = [
+        action
+        for action in analysistest.target_actions(env)
+        if any([output.basename.startswith("extra_args_") for output in action.outputs.to_list()])
+    ]
+    asserts.true(env, flags_files, "Expected actions that write the arguments of GHC.")
+    for action in flags_files:
+        for flag in action.content.splitlines():
+            asserts.false(
+                env,
+                flag.startswith("-optc") and ("coverage" in flag or "-fprofile" in flag),
+                "GHC must not pass the coverage flag {} to the C compiler.".format(flag),
+            )
+
+    return analysistest.end(env)
+
+no_cc_coverage_flags_test = analysistest.make(
+    _no_cc_coverage_flags_test_impl,
+    config_settings = {
+        "//command_line_option:collect_code_coverage": True,
+    },
+)

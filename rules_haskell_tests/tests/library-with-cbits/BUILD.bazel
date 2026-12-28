@@ -2,6 +2,7 @@ load(
     "@rules_haskell//haskell:defs.bzl",
     "haskell_library",
 )
+load("//tests:analysis_tests.bzl", "no_cc_coverage_flags_test")
 
 haskell_library(
     name = "library-with-cbits",
@@ -12,6 +13,11 @@ haskell_library(
         "//tests/data:ourclibrary",
         "//tests/hackage:base",
     ],
+)
+
+no_cc_coverage_flags_test(
+    name = "no-cc-coverage-flags-test",
+    target_under_test = ":library-with-cbits",
 )
 
 haskell_library(
