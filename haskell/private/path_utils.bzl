@@ -277,6 +277,17 @@ def get_lib_extension(lib):
     end = lib.extension if n == -1 else lib.basename[n + 1:]
     return end
 
+def is_versioned_shared_library(lib):
+    """Whether the library has a versioned ELF name, such as `libfoo.so.1`.
+
+    Args:
+      lib: The library File.
+
+    Returns:
+      bool
+    """
+    return ".so." in lib.basename
+
 def get_dynamic_hs_lib_name(ghc_version, lib):
     """Return name of library by dropping extension,
     "lib" prefix, and GHC version suffix.

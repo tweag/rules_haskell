@@ -1,0 +1,65 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load(
+    "@rules_haskell//haskell:defs.bzl",
+    "haskell_library",
+    "haskell_test",
+)
+
+package(default_testonly = 1)
+
+# A library that only exists under its versioned name, as in the runtime
+# packages of Linux distributions: there is no `libversioned.so`.
+cc_binary(
+    name = "libversioned.so.1",
+    srcs = ["versioned.c"],
+    linkopts = ["-Wl,-soname,libversioned.so.1"],
+    linkshared = True,
+    tags = [
+        "dont_test_on_darwin",
+        "dont_test_on_windows",
+    ],
+)
+
+cc_library(
+    name = "versioned",
+    srcs = [":libversioned.so.1"],
+    tags = [
+        "dont_test_on_darwin",
+        "dont_test_on_windows",
+    ],
+)
+
+haskell_library(
+    name = "lib",
+    srcs = ["TH.hs"],
+    tags = [
+        "dont_test_on_darwin",
+        "dont_test_on_windows",
+    ],
+    deps = [
+        ":versioned",
+        "//tests/hackage:base",
+        "//tests/hackage:template-haskell",
+    ],
+)
+
+haskell_test(
+    name = "versioned-shared-library",
+    srcs = ["Main.hs"],
+    tags = [
+        "dont_test_on_darwin",
+        "dont_test_on_windows",
+    ],
+    deps = [
+        ":lib",
+        ":versioned",
+        "//tests/hackage:base",
+    ],
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
