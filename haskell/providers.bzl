@@ -123,11 +123,15 @@ HaskellCcLibraryInfo = provider(
         Provides symbolic links for static libraries that don't match the
         dynamic library name due to Bazel's name mangling.
 
+        Provides symbolic links for dynamic libraries that only exist under a
+        versioned name, such as `libfoo.so.1`.
+
         Tracks whether a library is a Haskell or C library.
     """,
     fields = {
         "static_library_link": "File or None, mangled static library if required.",
         "pic_static_library_link": "File or None, mangled PIC static library if required.",
+        "dynamic_library_link": "File or None, unversioned link to the dynamic library if required.",
         "is_haskell": "bool, whether the library is a Haskell library.",
     },
 )

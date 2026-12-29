@@ -534,6 +534,7 @@ filegroup(
         "//tests/two-same-file:all_files",
         "//tests/unit-tests:all_files",
         "//tests/version-macros:all_files",
+        "//tests/versioned-shared-library:all_files",
     ],
     visibility = ["//visibility:public"],
 )

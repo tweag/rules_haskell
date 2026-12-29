@@ -18,6 +18,8 @@ load(
     "create_rpath_entry",
     "get_dirname",
     "get_lib_name",
+    "is_versioned_shared_library",
+    "ln",
     "mangle_static_library",
     "rel_to_pkgroot",
     "relative_rpath_prefix",
@@ -79,6 +81,11 @@ def get_library_files(hs, cc_libraries_info, libraries_to_link, dynamic = False,
     same library name. Static libraries for which this is not the case will be
     symlinked to a matching name.
 
+    GHC and the linker look for `lib<name>.so`. A dynamic library that only
+    exists under a versioned name is returned together with a symlink of that
+    form. The library itself is still needed, because its soname usually is the
+    versioned name, which the dynamic loader looks for in the RUNPATH.
+
     Args:
       hs: Haskell context.
       cc_libraries_info: Combined HaskellCcLibrariesInfo of dependencies.
@@ -109,7 +116,11 @@ def get_library_files(hs, cc_libraries_info, libraries_to_link, dynamic = False,
             dynamic_lib = lib_to_link.interface_library
 
         static_lib = None
-        need_cc_library_info = lib_to_link.pic_static_library or (lib_to_link.static_library and not pic_required)
+        need_cc_library_info = (
+            lib_to_link.pic_static_library or
+            (lib_to_link.static_library and not pic_required) or
+            (dynamic_lib and is_versioned_shared_library(dynamic_lib))
+        )
         cc_library_info = cc_libraries_info.libraries.get(cc_library_key(lib_to_link)) if need_cc_library_info else None
         if lib_to_link.pic_static_library:
             static_lib = cc_libraries_info and cc_library_info.pic_static_library_link
@@ -124,6 +135,11 @@ def get_library_files(hs, cc_libraries_info, libraries_to_link, dynamic = False,
             static_libs.append(static_lib)
         elif dynamic_lib:
             dynamic_libs.append(dynamic_lib)
+
+            # After the library itself, because the cc_wrapper only keeps the
+            # first RUNPATH entry that holds a library.
+            if cc_library_info and cc_library_info.dynamic_library_link:
+                dynamic_libs.append(cc_library_info.dynamic_library_link)
             extra_lib_files = [
                 lib
                 for lib in [lib_to_link.resolved_symlink_dynamic_library, lib_to_link.resolved_symlink_interface_library]
@@ -373,6 +389,14 @@ def extend_HaskellCcLibrariesInfo(
     if cc_shared_info:
         linker_inputs.append(cc_shared_info.linker_input)
 
+    # The names under which GHC and the linker find a dynamic library.
+    dynamic_library_names = {
+        get_lib_name(lib_to_link.dynamic_library): None
+        for li in linker_inputs
+        for lib_to_link in li.libraries
+        if lib_to_link.dynamic_library and not is_versioned_shared_library(lib_to_link.dynamic_library)
+    }
+
     for li in linker_inputs:
         for lib_to_link in li.libraries:
             key = cc_library_key(lib_to_link)
@@ -382,9 +406,22 @@ def extend_HaskellCcLibrariesInfo(
                 libraries[key] = HaskellCcLibraryInfo(
                     static_library_link = None,
                     pic_static_library_link = None,
+                    dynamic_library_link = None,
                     is_haskell = True,
                 )
             else:
+                dynamic_library_link = None
+                if lib_to_link.dynamic_library and is_versioned_shared_library(lib_to_link.dynamic_library):
+                    name = get_lib_name(lib_to_link.dynamic_library)
+
+                    # A target can hold several versioned names of one library,
+                    # e.g. `libfoo.so.1` and `libfoo.so.1.2`. One link is enough.
+                    if name not in dynamic_library_names:
+                        dynamic_library_names[name] = None
+                        dynamic_library_link = ctx.actions.declare_file(
+                            paths.join("_ghc_so", ctx.label.name, "lib" + name + ".so"),
+                        )
+                        ln(ctx, posix, lib_to_link.dynamic_library, dynamic_library_link)
                 libraries[key] = HaskellCcLibraryInfo(
                     static_library_link = mangle_static_library(
                         ctx,
@@ -400,6 +437,7 @@ def extend_HaskellCcLibrariesInfo(
                         lib_to_link.pic_static_library,
                         outdir = "_ghc_pic_a",
                     ),
+                    dynamic_library_link = dynamic_library_link,
                     is_haskell = False,
                 )
 
@@ -450,7 +488,8 @@ haskell_cc_libraries_aspect = aspect(
     doc = """Extend LibraryToLink of C dependencies for GHC compatibility
 
 Create a symbolic link for each static library whose name doesn't match the
-mangled name of the corresponding dynamic library.
+mangled name of the corresponding dynamic library, and for each dynamic library
+that only exists under a versioned name.
 """,
 )
 
