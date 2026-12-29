@@ -1,0 +1,1 @@
+#define CLIB_ANSWER 42

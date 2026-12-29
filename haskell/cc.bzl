@@ -62,6 +62,11 @@ def cc_interop_info(ctx, override_cc_toolchain = None):
         cc_ctx = cc.compilation_context
         hdrs.append(cc_ctx.headers)
         include_args.extend(["-I" + include for include in cc_ctx.includes.to_list()])
+
+        # Under the external_include_paths feature Bazel moves the include
+        # directories of external repositories to external_includes, and passes
+        # them with -isystem.
+        system_includes = depset(transitive = [cc_ctx.system_includes, cc_ctx.external_includes])
         cpp_flags.extend(
             [
                 "-D" + define
@@ -72,7 +77,7 @@ def cc_interop_info(ctx, override_cc_toolchain = None):
                 for f in ["-iquote", include]
             ] + [
                 f
-                for include in cc_ctx.system_includes.to_list()
+                for include in system_includes.to_list()
                 for f in ["-isystem", include]
             ],
         )

@@ -1,0 +1,40 @@
+load("@rules_haskell//haskell:cabal.bzl", "haskell_cabal_library")
+load(
+    "@rules_haskell//haskell:defs.bzl",
+    "haskell_library",
+    "haskell_toolchain_library",
+)
+
+package(default_testonly = 1)
+
+haskell_toolchain_library(name = "base")
+
+# The header of @library_repo//:clib is only found through external_includes.
+haskell_library(
+    name = "library-with-external-includes",
+    srcs = ["Lib.hs"],
+    deps = [
+        ":base",
+        "@library_repo//:clib",
+    ],
+)
+
+haskell_cabal_library(
+    name = "cabal-lib",
+    srcs = [
+        "cabal/CabalLib.hs",
+        "cabal/cabal-lib.cabal",
+    ],
+    version = "0.1.0.0",
+    deps = [
+        ":base",
+        "@library_repo//:clib",
+    ],
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)

@@ -1,3 +1,4 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
 load(
     "@rules_haskell//haskell:defs.bzl",
     "haskell_library",
@@ -23,6 +24,15 @@ haskell_toolchain_library(name = "base")
 haskell_module(
     name = "TestLibModule",
     src = "TestLib.hs",
+)
+
+cc_library(
+    name = "clib",
+    hdrs = ["include/clib.h"],
+    # Makes Bazel list the include directory in external_includes.
+    features = ["external_include_paths"],
+    includes = ["include"],
+    visibility = ["//visibility:public"],
 )
 
 filegroup(
