@@ -68,12 +68,16 @@ def _compilation_defaults(
     # GHC expects the CC compiler as the assembler, but segregates the
     # set of flags to pass to it when used as an assembler. So we have
     # to set both -optc and -opta.
+    # The assembler leaves most C flags unused and clang warns about each of
+    # them, so a -Werror from the cc toolchain (e.g. the
+    # treat_warnings_as_errors feature) would fail every assembler step.
     cc_args = [
         "-optc" + f
         for f in cc.compiler_flags
     ] + [
         "-opta" + f
         for f in cc.compiler_flags
+        if f != "-Werror"
     ]
     compile_flags += cc_args
 

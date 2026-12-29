@@ -351,11 +351,18 @@ def link_library_static(hs, cc, _posix, _dep_info, object_files, my_pkg_id, with
             command = "{ar} $@".format(ar = cc.tools.ar),
             arguments = [args],
 
-            # Use the default macosx toolchain. Apple's ar writes the
-            # modification time of each member and the current time into
-            # the archive unless ZERO_AR_DATE is set, which makes the archive
-            # differ between two runs of the same action.
-            env = {"SDKROOT": "macosx", "ZERO_AR_DATE": "1"},
+            # With an Xcode cc toolchain, cc.env carries the Xcode version
+            # keys and Bazel sets DEVELOPER_DIR and SDKROOT from them, which
+            # Xcode's libtool needs. A preset SDKROOT would clash with that, so
+            # the default macosx SDK is only named for other toolchains.
+            #
+            # Apple's ar writes the modification time of each member and the
+            # current time into the archive unless ZERO_AR_DATE is set, which
+            # makes the archive differ between two runs of the same action.
+            env = dict(
+                cc.env if "XCODE_VERSION_OVERRIDE" in cc.env else {"SDKROOT": "macosx"},
+                ZERO_AR_DATE = "1",
+            ),
         )
     else:
         hs.actions.run(
