@@ -48,9 +48,10 @@ subprocess.run([ghc_location] + sys.argv[1:], check=True)
 
     return [DefaultInfo(
         executable = runghc_wrapper_file,
+        # Not the cc_wrapper: the Cabal rules list it as a tool of its own. Here,
+        # it would stage every file of the cc toolchain a second time.
         runfiles = ctx.runfiles(
-            files = [runghc_wrapper_file, hs_toolchain.tools.runghc, hs_toolchain.cc_wrapper.executable],
-            transitive_files = hs_toolchain.cc_wrapper.runfiles.files,
+            files = [runghc_wrapper_file, hs_toolchain.tools.runghc],
         ),
     )]
 

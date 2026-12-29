@@ -522,6 +522,7 @@ filegroup(
         "//tests/repl-name-conflicts:all_files",
         "//tests/repl-targets:all_files",
         "//tests/runfiles:all_files",
+        "//tests/runghc_runfiles:all_files",
         "//tests/sandwich:all_files",
         "//tests/shellcheck:all_files",
         "//tests/solib_dir:all_files",

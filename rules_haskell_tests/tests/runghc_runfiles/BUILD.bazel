@@ -1,0 +1,22 @@
+load("//tests:analysis_tests.bzl", "runfiles_disjoint_test")
+
+package(default_testonly = 1)
+
+# The Cabal rules run both runghc and the cc_wrapper. If runghc had the
+# cc_wrapper and its cc toolchain among its runfiles, then every Cabal action
+# would stage the whole cc toolchain twice.
+runfiles_disjoint_test(
+    name = "runghc_runfiles",
+    absent = [
+        "@rules_cc//cc:current_cc_toolchain",
+        "@rules_haskell//haskell:cc_wrapper",
+    ],
+    target_under_test = "@rules_haskell//haskell:runghc",
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
