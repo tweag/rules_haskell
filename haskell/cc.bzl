@@ -93,12 +93,27 @@ def cc_interop_info(ctx, override_cc_toolchain = None):
         requested_features = ctx.features,
         unsupported_features = ctx.disabled_features,
     )
+
+    # The .gcno files of what GHC compiles are not kept, so its C coverage
+    # can't be read. The coverage flags would only store GHC's temporary
+    # directory in the objects of its C stubs, to write .gcda files there.
+    # Linking keeps the flags, since cc_library dependencies need the runtime.
+    compile_feature_configuration = cc_common.configure_features(
+        ctx = real_ctx,
+        cc_toolchain = cc_toolchain,
+        requested_features = ctx.features,
+        unsupported_features = ctx.disabled_features + [
+            "coverage",
+            "gcc_coverage_map_format",
+            "llvm_coverage_map_format",
+        ],
+    )
     compile_variables = cc_common.create_compile_variables(
-        feature_configuration = feature_configuration,
+        feature_configuration = compile_feature_configuration,
         cc_toolchain = cc_toolchain,
     )
     compiler_flags = cc_common.get_memory_inefficient_command_line(
-        feature_configuration = feature_configuration,
+        feature_configuration = compile_feature_configuration,
         action_name = C_COMPILE_ACTION_NAME,
         variables = compile_variables,
     )
