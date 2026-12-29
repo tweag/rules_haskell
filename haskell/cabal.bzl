@@ -106,13 +106,14 @@ def _find_cabal(srcs):
     return cabal
 
 def _find_setup(hs, cabal, srcs, ignore_setup = False):
-    """Check that a Setup script exists. If not, create a default one."""
+    """Find the Setup script next to the .cabal file. If there is none, create a default one."""
     setup = None
     if not ignore_setup:
+        # Compare short_path, since only one of the two files may be generated.
+        cabal_dir = paths.dirname(cabal.short_path)
         for f in srcs:
-            if f.basename in ["Setup.hs", "Setup.lhs"]:
-                if not setup or f.dirname < setup.dirname:
-                    setup = f
+            if f.basename in ["Setup.hs", "Setup.lhs"] and paths.dirname(f.short_path) == cabal_dir:
+                setup = f
     if not setup:
         setup = hs.actions.declare_file("Setup.hs", sibling = cabal)
         hs.actions.write(
