@@ -284,7 +284,9 @@ def _compilation_defaults(
         args,
     )
 
-    input_files = []
+    # With -fhpc GHC reads the modification time of the file that the LINE
+    # pragmas name, which for the output of hsc2hs is the .hsc file.
+    input_files = [s for s in srcs if hs.coverage_enabled and s.extension == "hsc"]
     if extra_ldflags_file:
         args.add("-optl@{}".format(extra_ldflags_file.path))
         input_files.append(extra_ldflags_file)

@@ -27,6 +27,7 @@ haskell_test(
         "BinHsc.hsc",
         "Main.hs",
     ],
+    tags = ["coverage-compatible"],
     visibility = ["//visibility:public"],
     deps = [
         ":hsc-lib",
