@@ -1,19 +1,46 @@
 load("@rules_haskell//haskell:cabal.bzl", "haskell_cabal_library")
-load("@rules_haskell//haskell:defs.bzl", "haskell_toolchain_library")
+load("@rules_haskell//haskell:defs.bzl", "haskell_library", "haskell_toolchain_library")
 load("@rules_haskell//tests:inline_tests.bzl", "py_inline_test")
+load("//tests/stackage_zlib_runpath:dynamic_libraries.bzl", "dynamic_libraries")
 
 package(default_testonly = 1)
 
 haskell_toolchain_library(name = "base")
 
+haskell_toolchain_library(name = "containers")
+
+# The deps don't name containers, so that cpp-lib, cpp-lib-sub and dependent
+# need an rpath into GHC's libdir to find it.
 haskell_cabal_library(
     name = "cpp-lib",
     srcs = [
         "Lib.hs",
+        "LibMap.hs",
         "cpp-lib.cabal",
     ],
     version = "0.1.0.0",
     deps = [":base"],
+)
+
+haskell_cabal_library(
+    name = "cpp-lib-sub",
+    package_name = "cpp-lib",
+    srcs = [
+        "LibMap.hs",
+        "cpp-lib.cabal",
+    ],
+    sublibrary_name = "sub",
+    version = "0.1.0.0",
+    deps = [":base"],
+)
+
+haskell_library(
+    name = "dependent",
+    srcs = ["Dependent.hs"],
+    deps = [
+        ":base",
+        ":cpp-lib",
+    ],
 )
 
 filegroup(
@@ -63,6 +90,140 @@ if bad:
     sys.exit(1)
 """,
     tags = ["dont_test_on_windows"],
+)
+
+haskell_library(
+    name = "cpp-haskell-library",
+    srcs = ["Lib.hs"],
+    deps = [":base"],
+)
+
+filegroup(
+    name = "cpp-haskell-library-deps",
+    srcs = [":cpp-haskell-library"],
+    output_group = "haskell_transitive_deps",
+)
+
+# GHC must be called with its libdir in the execroot. The resolved path of the
+# libdir differs between machines.
+py_inline_test(
+    name = "no-resolved-libdir-path",
+    args = [
+        "$(rlocationpaths :cpp-lib-deps)",
+        "--",
+        "$(rlocationpaths :cpp-haskell-library-deps)",
+    ],
+    data = [
+        ":cpp-haskell-library-deps",
+        ":cpp-lib-deps",
+    ],
+    script = """\
+import os
+import re
+import sys
+
+def all_files(args):
+    for arg in args:
+        root = r.Rlocation(arg)
+        if root is None:
+            continue
+        if os.path.isfile(root):
+            yield root
+        for dirpath, _, filenames in os.walk(root):
+            for filename in filenames:
+                yield os.path.join(dirpath, filename)
+
+separator = sys.argv.index("--")
+bad = []
+for args in [sys.argv[1:separator], sys.argv[separator + 1:]]:
+    files = sorted(set(all_files(args)))
+
+    # Without these files the check would pass vacuously. With profiling,
+    # haskell_library has no Lib.hi and no shared library.
+    names = [os.path.basename(path) for path in files]
+    if "Lib.p_hi" not in names and not (
+        "Lib.hi" in names and any(name.endswith(".so") for name in names)
+    ):
+        print("no interface file or shared library in {}".format(files))
+        sys.exit(1)
+
+    for path in files:
+        with open(path, "rb") as f:
+            # A path below the output base has a directory name before
+            # "external", a path relative to the working directory has "..",
+            # if anything.
+            for match in re.finditer(b"[ -9;-~]*[^/.]/external/[ -9;-~]*", f.read()):
+                bad.append((path, match.group(0)))
+
+if bad:
+    for (path, text) in bad:
+        print("{} records {}".format(path, text))
+    sys.exit(1)
+""",
+    tags = [
+        "dont_test_on_darwin",
+        "dont_test_on_windows",
+    ],
+)
+
+dynamic_libraries(
+    name = "cpp-lib-dynamic",
+    srcs = [
+        ":containers",
+        ":cpp-lib",
+        ":cpp-lib-sub",
+        ":dependent",
+    ],
+    solib_names = "cpp-lib-solib-names",
+    tags = ["dont_test_on_windows"],
+)
+
+# The libraries must find GHC's libraries in a runfiles tree, both from their
+# own directory and from their symlinks in the solib directory. LD_LIBRARY_PATH
+# is for dependent, which finds cpp-lib only from its own directory.
+py_inline_test(
+    name = "find-ghc-libraries",
+    args = [
+        "$(rlocationpath :cpp-lib-solib-names)",
+        "$(rlocationpaths :cpp-lib-dynamic)",
+    ],
+    data = [
+        ":cpp-lib-dynamic",
+        ":cpp-lib-solib-names",
+    ],
+    env = {"LD_LIBRARY_PATH": package_name() + "/_install/lib"},
+    script = """\
+import ctypes
+import os
+import sys
+
+with open(r.Rlocation(sys.argv[1])) as f:
+    solibs = [os.path.join(os.environ["TEST_WORKSPACE"], name) for name in f.read().splitlines()]
+libs = set()
+for paths in [sys.argv[2:], solibs]:
+    for name in ["cpp-lib-0.1.0.0-ghc", "cpp-lib-0.1.0.0-sub-ghc", "dependent"]:
+        found = [path for path in paths if name in os.path.basename(path)]
+        if not found:
+            print("no library {} in {}".format(name, paths))
+            sys.exit(1)
+        libs.update(found)
+
+failed = False
+for lib in sorted(libs):
+    try:
+        ctypes.CDLL(r.Rlocation(lib))
+    except OSError as error:
+        # Symbols of GHC's runtime are undefined, because it is not loaded.
+        if "undefined symbol" not in str(error):
+            print("{}: {}".format(lib, error))
+            failed = True
+sys.exit(failed)
+""",
+    tags = [
+        "dont_test_on_darwin",
+        "dont_test_on_windows",
+        "requires_dynamic",
+    ],
 )
 
 filegroup(

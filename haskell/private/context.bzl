@@ -79,6 +79,19 @@ def haskell_context(ctx, attr = None):
         tools_config = toolchain.tools_config,
     )
 
+def ghc_libdir_args(hs, execroot = ""):
+    """Returns the -B flag with the path of GHC's libdir below the execroot.
+
+    Without it GHC records the resolved path, which cc_wrapper needs on macOS.
+
+    Args:
+      hs: HaskellContext
+      execroot: string, prefix of the libdir.
+    """
+    if not hs.toolchain.libdir or hs.toolchain.is_darwin:
+        return []
+    return ["-B" + execroot + hs.toolchain.libdir_path]
+
 def render_env(env):
     """Render environment dict to shell exports.
 

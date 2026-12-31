@@ -1,9 +1,14 @@
-cabal-version: >=1.10
+cabal-version: 2.0
 name: cpp-lib
 version: 0.1.0.0
 build-type: Simple
 
 library
-  build-depends: base
+  build-depends: base, containers
   default-language: Haskell2010
-  exposed-modules: Lib
+  exposed-modules: Lib, LibMap
+
+library sub
+  build-depends: base, containers
+  default-language: Haskell2010
+  exposed-modules: LibMap

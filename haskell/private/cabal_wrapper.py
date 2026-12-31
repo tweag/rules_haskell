@@ -336,7 +336,7 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
         "--enable-deterministic", \
         ] +
         [ "--ghc-option=-ghcversion-file=" + f for f in [ghcversion_file()] if f ] +
-        [ "--ghc-option=" + flag.replace("$CC", cc).replace("$LD", ld) for flag in toolchain_info["ghc_cc_args"] ] +
+        [ "--ghc-option=" + flag.replace("$CC", cc).replace("$LD", ld).replace("$EXECROOT", cfg_execroot) for flag in toolchain_info["ghc_cc_args"] ] +
         [ "--hsc2hs-option=-c" + cc,
           "--hsc2hs-option=-l" + cc,
         ] +

@@ -2,6 +2,7 @@ load("@rules_cc//cc:defs.bzl", "CcInfo")
 
 def _dynamic_libraries_impl(ctx):
     outputs = []
+    solibs = []
     solib_names = []
     for target in ctx.attr.srcs:
         cc_info = target[CcInfo]
@@ -12,6 +13,7 @@ def _dynamic_libraries_impl(ctx):
                     continue
                 outputs.append(library)
                 if library_to_link.dynamic_library:
+                    solibs.append(library_to_link.dynamic_library)
                     solib_names.append(library_to_link.dynamic_library.short_path)
     if ctx.attr.solib_names:
         ctx.actions.write(
@@ -20,7 +22,7 @@ def _dynamic_libraries_impl(ctx):
         )
     return [DefaultInfo(
         files = depset(outputs),
-        runfiles = ctx.runfiles(files = outputs),
+        runfiles = ctx.runfiles(files = outputs + solibs),
     )]
 
 dynamic_libraries = rule(
