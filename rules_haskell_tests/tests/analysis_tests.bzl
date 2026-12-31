@@ -33,3 +33,32 @@ dynamic_libraries_in_runfiles_test = analysistest.make(
         ),
     },
 )
+
+def _compile_library_directories_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    args = []
+    for action in analysistest.target_actions(env):
+        output = action.outputs.to_list()[0].basename
+        if output.startswith("extra_args_") and output.endswith(("_HaskellBuildBinary", "_HaskellBuildBinaryProf")):
+            args.extend(action.content.split("\n"))
+
+    asserts.equals(
+        env,
+        ["-optl-L/library/directory", "-optl-L", "-optl/other/directory"],
+        [arg for arg in args if arg in ["-optl" + flag for flag in ctx.attr.linker_flags]],
+    )
+
+    return analysistest.end(env)
+
+compile_library_directories_test = analysistest.make(
+    _compile_library_directories_test_impl,
+    attrs = {
+        "linker_flags": attr.string_list(
+            doc = "The linker flags of the cc toolchain.",
+        ),
+    },
+    config_settings = {
+        "//command_line_option:extra_toolchains": "//tests/template-haskell-with-cbits:linker-flags-toolchain",
+    },
+)
