@@ -105,6 +105,28 @@ def _impl(ctx):
             ),
         ],
     )
+    external_include_paths_feature = feature(
+        name = "external_include_paths",
+        flag_sets = [
+            flag_set(
+                actions = [
+                    ACTION_NAMES.preprocess_assemble,
+                    ACTION_NAMES.linkstamp_compile,
+                    ACTION_NAMES.c_compile,
+                    ACTION_NAMES.cpp_compile,
+                    ACTION_NAMES.cpp_header_parsing,
+                    ACTION_NAMES.cpp_module_compile,
+                ],
+                flag_groups = [
+                    flag_group(
+                        flags = ["-isystem", "%{external_include_paths}"],
+                        iterate_over = "external_include_paths",
+                        expand_if_available = "external_include_paths",
+                    ),
+                ],
+            ),
+        ],
+    )
     return cc_common.create_cc_toolchain_config_info(
         ctx = ctx,
         toolchain_identifier = "ghc_windows_mingw64",
@@ -117,7 +139,7 @@ def _impl(ctx):
         abi_libc_version = "local",
         tool_paths = tool_paths,
         artifact_name_patterns = artifact_name_patterns,
-        features = [default_link_flags_feature, no_canonical_paths_feature],
+        features = [default_link_flags_feature, no_canonical_paths_feature, external_include_paths_feature],
     )
 
 cc_toolchain_config = rule(

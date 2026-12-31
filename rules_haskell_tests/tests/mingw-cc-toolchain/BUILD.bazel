@@ -1,0 +1,27 @@
+load("@rules_cc//cc:defs.bzl", "cc_toolchain")
+load("@rules_haskell//haskell:cc_toolchain_config.bzl", "cc_toolchain_config")
+load("//tests:analysis_tests.bzl", "external_include_paths_test")
+
+cc_toolchain_config(
+    name = "config",
+    is_clang = True,
+)
+
+filegroup(name = "empty")
+
+# Only analyzed, so it works without the MinGW compiler.
+cc_toolchain(
+    name = "toolchain",
+    all_files = ":empty",
+    compiler_files = ":empty",
+    dwp_files = ":empty",
+    linker_files = ":empty",
+    objcopy_files = ":empty",
+    strip_files = ":empty",
+    toolchain_config = ":config",
+)
+
+external_include_paths_test(
+    name = "external-include-paths-test",
+    target_under_test = ":toolchain",
+)

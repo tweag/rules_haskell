@@ -1,6 +1,6 @@
 load("@bazel_skylib//lib:sets.bzl", "sets")
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
-load("@rules_cc//cc:defs.bzl", "CcInfo")
+load("@rules_cc//cc:defs.bzl", "CcInfo", "cc_common")
 
 def _dynamic_libraries_in_runfiles_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -32,4 +32,25 @@ dynamic_libraries_in_runfiles_test = analysistest.make(
             providers = [CcInfo],
         ),
     },
+)
+
+def _external_include_paths_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    features = cc_common.configure_features(
+        ctx = ctx,
+        cc_toolchain = analysistest.target_under_test(env)[cc_common.CcToolchainInfo],
+        requested_features = ["external_include_paths"],
+    )
+    asserts.true(
+        env,
+        cc_common.is_enabled(feature_configuration = features, feature_name = "external_include_paths"),
+        "Expected the CC toolchain to define the feature external_include_paths.",
+    )
+
+    return analysistest.end(env)
+
+external_include_paths_test = analysistest.make(
+    _external_include_paths_test_impl,
+    fragments = ["cpp"],
 )
