@@ -18,7 +18,7 @@ load(
     "get_library_files",
     "haskell_cc_libraries_aspect",
 )
-load(":private/context.bzl", "haskell_context")
+load(":private/context.bzl", "ghc_libdir_args", "haskell_context")
 load(":private/dependencies.bzl", "gather_dep_info")
 load(":private/expansions.bzl", "expand_make_variables")
 load(":private/get_cpu_value.bzl", "get_cpu_value")
@@ -157,7 +157,7 @@ def _cabal_toolchain_info(hs, cc, workspace_name, runghc):
         strip = cc.tools.strip,
         is_windows = hs.toolchain.is_windows,
         workspace = workspace_name,
-        ghc_cc_args = ghc_cc_program_args(hs, "$CC", "$LD"),
+        ghc_cc_args = ghc_libdir_args(hs, "$EXECROOT/") + ghc_cc_program_args(hs, "$CC", "$LD"),
     )
 
 def _prepare_cabal_inputs(

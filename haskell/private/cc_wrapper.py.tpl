@@ -579,7 +579,11 @@ def link(output, libraries, rpaths, args):
         rpaths, darwin_rewrites = darwin_shorten_rpaths(
                 rpaths, libraries, output)
     else:
-        rpaths = [origin_rpath(rpath, output) for rpath in shorten_rpaths(rpaths, libraries, output)]
+        rpaths = [
+            origin
+            for rpath in shorten_rpaths(rpaths, libraries, output)
+            for origin in origin_rpaths(rpath, output)
+        ]
 
     args.extend(rpath_args(rpaths))
     # See note in cabal_wrapper.py
@@ -597,17 +601,60 @@ def link(output, libraries, rpaths, args):
 
 
 def origin_rpath(rpath, output):
-    """Make an absolute rpath into the execroot relative to $ORIGIN.
+    """Make an rpath into the execroot relative to $ORIGIN.
 
     An absolute path into the execroot names the sandbox, which differs from
-    one action to the next, so it would make the output irreproducible.
+    one action to the next, so it would make the output irreproducible. A path
+    relative to the working directory is not found at run time.
     """
-    if not is_linux() or not os.path.isabs(rpath) or is_temporary_output(output):
+    if not is_linux() or rpath.startswith("$") or is_temporary_output(output):
         return rpath
     execroot = os.path.abspath(os.environ.get("RULES_HASKELL_EXEC_ROOT", "."))
-    if os.path.commonpath([rpath, execroot]) != execroot:
+    path = os.path.abspath(rpath)
+    # ghc-pkg reports GHC's libdir where the symlinks of a sandbox point to,
+    # which is outside of the execroot.
+    libdir = os.environ.get("RULES_HASKELL_LIBDIR_PATH")
+    if libdir:
+        libdir = os.path.join(execroot, libdir)
+        # A sandbox links single files, so resolve a file in the libdir.
+        resolved = os.path.dirname(os.path.realpath(os.path.join(libdir, "settings")))
+        if os.path.commonpath([path, resolved]) == resolved:
+            path = os.path.join(libdir, os.path.relpath(path, resolved))
+    if os.path.commonpath([path, execroot]) != execroot:
         return rpath
-    return os.path.join("$ORIGIN", os.path.relpath(rpath, os.path.dirname(os.path.abspath(output))))
+    return os.path.join("$ORIGIN", os.path.relpath(path, os.path.dirname(os.path.abspath(output))))
+
+
+def origin_rpaths(rpath, output):
+    """Make an rpath into the execroot relative to all values of $ORIGIN.
+
+    $ORIGIN is the directory that a library is loaded from, such as the solib
+    directory, so there is one rpath for each depth below the bin directory.
+    """
+    origin = origin_rpath(rpath, output)
+    if origin == rpath:
+        return [rpath]
+    execroot = os.path.abspath(os.environ.get("RULES_HASKELL_EXEC_ROOT", "."))
+    output_dir = os.path.relpath(os.path.dirname(os.path.abspath(output)), execroot)
+    path = os.path.normpath(origin.replace("$ORIGIN", output_dir, 1))
+    bin_dir, below_bin = output_dir.split("/")[:3], output_dir.split("/")[3:]
+    origins = [
+        os.path.join("$ORIGIN", os.path.relpath(in_layout(path), in_layout("/".join(bin_dir + ["_"] * depth))))
+        for in_layout in (os.path.normpath, runfiles_path)
+        for depth in range(max(len(below_bin), 2), -1, -1)
+    ]
+    # Paths between two outputs of one repository are the same in runfiles.
+    return list(dict.fromkeys(origins))
+
+
+def runfiles_path(path):
+    """Map a path in the execroot to the path in a runfiles tree."""
+    parts = path.split("/")
+    if parts[0] == "bazel-out":
+        parts = parts[3:]
+    if parts[:1] == ["external"]:
+        return "/".join(parts[1:])
+    return "/".join(["_main"] + parts)
 
 
 def shorten_rpaths(rpaths, libraries, output):

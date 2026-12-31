@@ -23,7 +23,7 @@ load(
     "merge_parameter_files",
 )
 load(":private/actions/package.bzl", "package")
-load(":private/context.bzl", "append_to_path")
+load(":private/context.bzl", "append_to_path", "ghc_libdir_args")
 load(
     ":private/haskell_impl.bzl",
     "HaskellImportHack",
@@ -79,6 +79,7 @@ def _run_ghc(
         tools = extra_tools + [hs.worker]
     else:
         args.add(hs.tools.ghc)
+        args.add_all(ghc_libdir_args(hs))
         extra_inputs.append(hs.tools.ghc)
 
     # XXX: We should also tether Bazel's CC toolchain to GHC's, so that we can properly mix Bazel-compiled
