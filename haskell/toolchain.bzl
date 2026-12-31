@@ -146,6 +146,11 @@ def _run_ghc(
     tools.extend(hs.tools_config.tools_for_ghc)
     append_to_path(env, hs.toolchain.is_windows, hs.tools_config.path_for_run_ghc)
 
+    # Setting PATH here would replace the default PATH of the action.
+    tool_dirs = [tool.executable.dirname for tool in extra_tools if tool.executable]
+    if tool_dirs:
+        env["RULES_HASKELL_TOOL_PATH"] = ":".join(depset(tool_dirs).to_list())
+
     hs.actions.run(
         inputs = inputs,
         tools = tools,

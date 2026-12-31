@@ -860,6 +860,13 @@ Where ``Spec.hs`` reads:
   {-# LANGUAGE CPP #-}
   {-# OPTIONS_GHC -F -pgmF HSPEC_DISCOVER #-}
 
+The directories of the `tools` are also on the ``PATH`` of GHC, so sources that
+name the executable work unchanged:
+
+.. code-block:: haskell
+
+  {-# OPTIONS_GHC -F -pgmF hspec-discover #-}
+
 .. _hspec-discover: https://hackage.haskell.org/package/hspec-discover
 
 Checking code coverage
