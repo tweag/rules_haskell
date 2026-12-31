@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -ueo pipefail
 export PATH=${PATH:-} # otherwise GCC fails on Windows
+[ -z "${RULES_HASKELL_TOOL_PATH:-}" ] || PATH=${PATH:+$PATH:}$RULES_HASKELL_TOOL_PATH
 
 # GHC runs the cc wrapper and other tools that look up their own runfiles.
 # If this wrapper's runfiles variables leak into them (on Windows the launcher
