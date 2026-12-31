@@ -69,6 +69,7 @@ def process_hsc_file(hs, cc, hsc_flags, hsc_inputs, hsc_file):
             depset([hsc_file]),
             depset(hsc_inputs),
             depset(hs.toolchain.bindir),
+            depset(hs.toolchain.libdir),
         ]),
         outputs = [hs_out],
         mnemonic = "HaskellHsc2hs",
@@ -83,9 +84,15 @@ def process_hsc_file(hs, cc, hsc_flags, hsc_inputs, hsc_file):
             # See: https://gitlab.haskell.org/ghc/ghc/-/issues/21609#note_435800
             include_dirs=($({ghc_pkg} field rts include-dirs  --simple-output))
             include_dirs_args=( "${{include_dirs[@]/#/-C-I}}" )
+
+            # Without this flag hsc2hs runs a program built for the target.
+            if [[ "$({ghc} --print-host-platform)" != "$({ghc} --print-target-platform)" ]]; then
+                set -- --cross-compile "$@"
+            fi
             {hsc2hs} "${{include_dirs_args[@]}}" "$@"
             """.format(
                 mingw_bin = paths.dirname(cc.tools.cc.executable.path) if hs.toolchain.is_windows else "",
+                ghc = hs.tools.ghc.path,
                 ghc_pkg = hs.tools.ghc_pkg.path,
                 hsc2hs = hs.tools.hsc2hs.path,
             ),
