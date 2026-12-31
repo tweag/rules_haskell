@@ -105,6 +105,15 @@ def _find_cabal(srcs):
         fail("A .cabal file was not found in the srcs attribute.")
     return cabal
 
+def _dependency_constraints(deps):
+    """Make Cabal choose the given packages over other versions that GHC ships."""
+    lib_infos = [dep[HaskellLibraryInfo] for dep in deps if HaskellLibraryInfo in dep]
+    return [
+        "--constraint={}=={}".format(lib_info.package_name, lib_info.version)
+        for lib_info in lib_infos
+        if lib_info.package_name and lib_info.version
+    ]
+
 def _find_setup(hs, cabal, srcs, ignore_setup = False):
     """Check that a Setup script exists. If not, create a default one."""
     setup = None
@@ -574,7 +583,7 @@ def _haskell_cabal_library_impl(ctx):
         setup_deps = setup_deps,
         setup_dep_info = setup_dep_info,
         srcs = ctx.files.srcs,
-        cabalopts = user_cabalopts,
+        cabalopts = _dependency_constraints(ctx.attr.deps) + user_cabalopts,
         flags = ctx.attr.flags,
         generate_haddock = with_haddock,
         cabal_wrapper = ctx.executable._cabal_wrapper,
@@ -661,7 +670,12 @@ def _haskell_cabal_library_impl(ctx):
         user_compile_flags = [],
         user_repl_flags = [],
     )
-    lib_info = HaskellLibraryInfo(package_id = package_id, version = None, exports = depset([package_id]))
+    lib_info = HaskellLibraryInfo(
+        package_id = package_id,
+        package_name = package_name,
+        version = ctx.attr.version,
+        exports = depset([package_id]),
+    )
     if with_haddock:
         doc_info = generate_unified_haddock_info(
             this_package_id = package_id,
@@ -917,7 +931,7 @@ def _haskell_cabal_binary_impl(ctx):
         setup_deps = setup_deps,
         setup_dep_info = setup_dep_info,
         srcs = ctx.files.srcs,
-        cabalopts = user_cabalopts,
+        cabalopts = _dependency_constraints(ctx.attr.deps) + user_cabalopts,
         flags = ctx.attr.flags,
         generate_haddock = False,
         cabal_wrapper = ctx.executable._cabal_wrapper,

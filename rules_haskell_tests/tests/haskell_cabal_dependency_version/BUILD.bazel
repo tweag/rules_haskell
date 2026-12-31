@@ -1,0 +1,79 @@
+# Test that a Cabal package gets the version of a dependency that it depends on.
+#
+# GHC ships a newer version of xhtml, without the module Vendored.
+
+load(
+    "@rules_haskell//haskell:cabal.bzl",
+    "haskell_cabal_binary",
+    "haskell_cabal_library",
+)
+load(
+    "@rules_haskell//haskell:defs.bzl",
+    "haskell_library",
+    "haskell_test",
+    "haskell_toolchain_library",
+)
+
+package(default_testonly = 1)
+
+haskell_toolchain_library(name = "base")
+
+haskell_cabal_library(
+    name = "xhtml",
+    srcs = [
+        "xhtml/Vendored.hs",
+        "xhtml/xhtml.cabal",
+    ],
+    version = "0.1",
+    deps = [":base"],
+)
+
+haskell_cabal_library(
+    name = "user",
+    srcs = [
+        "user/User.hs",
+        "user/user.cabal",
+    ],
+    version = "0.1",
+    deps = [
+        ":base",
+        ":xhtml",
+    ],
+)
+
+haskell_library(
+    name = "xhtml-library",
+    package_name = "xhtml",
+    srcs = ["xhtml/Vendored.hs"],
+    version = "0.1",
+    deps = [":base"],
+)
+
+haskell_cabal_binary(
+    name = "binary",
+    srcs = [
+        "binary/Main.hs",
+        "binary/binary.cabal",
+    ],
+    tags = ["skip_profiling"],
+    deps = [
+        ":base",
+        ":xhtml-library",
+    ],
+)
+
+haskell_test(
+    name = "haskell_cabal_dependency_version",
+    srcs = ["Main.hs"],
+    deps = [
+        ":base",
+        ":user",
+    ],
+)
+
+filegroup(
+    name = "all_files",
+    testonly = True,
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
