@@ -269,8 +269,9 @@ rm -f
             ))
             execute_or_fail_loudly(ctx, [paths.join(".", unpack_dir, "patch_bins")])
 
-    # As the patches may touch the package DB we regenerate the cache.
-    if len(ctx.attr.patches) > 0:
+    # As the patches may touch the package DB, and we edit it on Windows, we
+    # regenerate the cache.
+    if len(ctx.attr.patches) > 0 or os == "windows":
         execute_or_fail_loudly(ctx, ["./bin/ghc-pkg", "recache"])
 
     libdir = "lib"
