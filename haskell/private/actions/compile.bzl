@@ -24,6 +24,14 @@ load(
     "all_dependencies_package_ids",
 )
 
+def _library_directory_flags(linker_flags):
+    """Returns the `-L` flags. Others, such as `-static`, break the link for a splice."""
+    return [
+        flag
+        for previous, flag in zip([""] + linker_flags, linker_flags)
+        if flag.startswith("-L") or previous == "-L"
+    ]
+
 def _compilation_defaults(
         hs,
         cc,
@@ -253,6 +261,8 @@ def _compilation_defaults(
             "-osuf",
             "p_o",
         ])
+
+    args.add_all(_library_directory_flags(cc.linker_flags), format_each = "-optl%s")
 
     args.add_all(compile_flags)
 

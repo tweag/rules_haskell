@@ -2,6 +2,8 @@ load(
     "@rules_haskell//haskell:defs.bzl",
     "haskell_test",
 )
+load("//tests:analysis_tests.bzl", "compile_library_directories_test")
+load(":cc_toolchain.bzl", "linker_flags_toolchain")
 
 package(default_testonly = 1)
 
@@ -18,6 +20,26 @@ haskell_test(
         "//tests/hackage:base",
         "//tests/hackage:template-haskell",
     ],
+)
+
+LINKER_FLAGS = [
+    "-L/library/directory",
+    "-fsanitize=address",
+    "-L",
+    "/other/directory",
+    "-no-pie",
+    "-static",
+]
+
+linker_flags_toolchain(
+    name = "linker-flags-toolchain",
+    linker_flags = LINKER_FLAGS,
+)
+
+compile_library_directories_test(
+    name = "compile-library-directories",
+    linker_flags = LINKER_FLAGS,
+    target_under_test = ":template-haskell-with-cbits",
 )
 
 filegroup(
