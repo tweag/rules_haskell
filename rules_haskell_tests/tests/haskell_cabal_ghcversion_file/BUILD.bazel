@@ -108,10 +108,11 @@ filegroup(
 # libdir differs between machines.
 py_inline_test(
     name = "no-resolved-libdir-path",
-    args = ["$(rlocationpaths {})".format(lib) for lib in [
-        ":cpp-lib-deps",
-        ":cpp-haskell-library-deps",
-    ]],
+    args = [
+        "$(rlocationpaths :cpp-lib-deps)",
+        "--",
+        "$(rlocationpaths :cpp-haskell-library-deps)",
+    ],
     data = [
         ":cpp-haskell-library-deps",
         ":cpp-lib-deps",
@@ -121,34 +122,38 @@ import os
 import re
 import sys
 
-files = set()
-for arg in sys.argv[1:]:
-    root = r.Rlocation(arg)
-    if root is None:
-        continue
-    if os.path.isfile(root):
-        files.add(root)
-    for dirpath, _, filenames in os.walk(root):
-        files.update(os.path.join(dirpath, filename) for filename in filenames)
+def all_files(args):
+    for arg in args:
+        root = r.Rlocation(arg)
+        if root is None:
+            continue
+        if os.path.isfile(root):
+            yield root
+        for dirpath, _, filenames in os.walk(root):
+            for filename in filenames:
+                yield os.path.join(dirpath, filename)
 
-checked = {"_iface/Lib.hi": 0, ".so": 0}
+separator = sys.argv.index("--")
 bad = []
-for path in sorted(files):
-    if "tests/haskell_cabal_ghcversion_file/" not in path:
-        continue
-    for suffix in checked:
-        if path.endswith(suffix):
-            checked[suffix] += 1
-    with open(path, "rb") as f:
-        # A path below the output base has a directory name before "external",
-        # a path relative to the working directory has "..", if anything.
-        for match in re.finditer(b"[ -9;-~]*[^/.]/external/[ -9;-~]*", f.read()):
-            bad.append((path, match.group(0)))
+for args in [sys.argv[1:separator], sys.argv[separator + 1:]]:
+    files = sorted(set(all_files(args)))
 
-# Without the files of both libraries the check would pass vacuously.
-if any(count != 2 for count in checked.values()):
-    print("expected two files of each kind: {}".format(checked))
-    sys.exit(1)
+    # Without these files the check would pass vacuously. With profiling,
+    # haskell_library has no Lib.hi and no shared library.
+    names = [os.path.basename(path) for path in files]
+    if "Lib.p_hi" not in names and not (
+        "Lib.hi" in names and any(name.endswith(".so") for name in names)
+    ):
+        print("no interface file or shared library in {}".format(files))
+        sys.exit(1)
+
+    for path in files:
+        with open(path, "rb") as f:
+            # A path below the output base has a directory name before
+            # "external", a path relative to the working directory has "..",
+            # if anything.
+            for match in re.finditer(b"[ -9;-~]*[^/.]/external/[ -9;-~]*", f.read()):
+                bad.append((path, match.group(0)))
 
 if bad:
     for (path, text) in bad:
@@ -194,14 +199,14 @@ import sys
 
 with open(r.Rlocation(sys.argv[1])) as f:
     solibs = [os.path.join(os.environ["TEST_WORKSPACE"], name) for name in f.read().splitlines()]
-libs = {
-    lib
-    for lib in sys.argv[2:] + solibs
-    if "cpp-lib" in os.path.basename(lib) or "dependent" in os.path.basename(lib)
-}
-if len(libs) != 6:
-    print("expected three libraries and their symlinks: {}".format(libs))
-    sys.exit(1)
+libs = set()
+for paths in [sys.argv[2:], solibs]:
+    for name in ["cpp-lib-0.1.0.0-ghc", "cpp-lib-0.1.0.0-sub-ghc", "dependent"]:
+        found = [path for path in paths if name in os.path.basename(path)]
+        if not found:
+            print("no library {} in {}".format(name, paths))
+            sys.exit(1)
+        libs.update(found)
 
 failed = False
 for lib in sorted(libs):
@@ -217,6 +222,7 @@ sys.exit(failed)
     tags = [
         "dont_test_on_darwin",
         "dont_test_on_windows",
+        "requires_dynamic",
     ],
 )
 
