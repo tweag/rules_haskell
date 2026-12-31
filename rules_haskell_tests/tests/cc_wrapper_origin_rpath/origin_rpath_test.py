@@ -80,6 +80,15 @@ class OriginRpathTest(unittest.TestCase):
             rpath,
         )
 
+    def test_cc_runfiles_path(self):
+        for path, expected in [
+            ("bazel-out/k8-opt-exec/bin/external/cc_config/clang", "cc_config/clang"),
+            ("external/cc_config/bin/clang", "cc_config/bin/clang"),
+            ("bazel-out/k8-opt-exec/bin/toolchain/clang", "{:workspace:}/toolchain/clang"),
+            ("toolchain/clang", "{:workspace:}/toolchain/clang"),
+        ]:
+            self.assertEqual(self.linux.cc_runfiles_path(path), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

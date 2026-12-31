@@ -673,3 +673,29 @@ def match_label(patterns, label):
         return True
     else:
         return patterns.target == target
+
+def darwin_tool(archiver, name, toolchain_files):
+    """Get the path to a tool of the cc toolchain on Darwin.
+
+    Args:
+      archiver: string, path to the archiver of the cc toolchain.
+      name: string, name of the tool in Apple's toolchain.
+      toolchain_files: depset of File, all files of the cc toolchain.
+
+    Returns:
+      string, path to the tool.
+    """
+    directory = paths.dirname(archiver)
+    basename = paths.basename(archiver)
+    is_libtool = basename in ["libtool", "llvm-libtool-darwin", "apple-support-ar-wrapper"]
+    if name == "ar" and not is_libtool:
+        return archiver
+    if basename.startswith("llvm-"):
+        return paths.join(directory, "llvm-" + name.replace("_", "-"))
+    tool = paths.join(directory, name)
+    if (is_libtool and
+        not paths.is_absolute(archiver) and
+        tool not in [file.path for file in toolchain_files.to_list()]):
+        # apple_support wraps libtool and takes the other tools from Xcode.
+        return paths.join("/usr/bin", name)
+    return tool

@@ -3,10 +3,10 @@
 These rules are deprecated.
 """
 
-load("@bazel_skylib//lib:paths.bzl", "paths")
 load(
     "@rules_cc//cc:action_names.bzl",
     "CPP_LINK_EXECUTABLE_ACTION_NAME",
+    "CPP_LINK_STATIC_LIBRARY_ACTION_NAME",
     "C_COMPILE_ACTION_NAME",
 )
 load("@rules_cc//cc:defs.bzl", "CcInfo", "cc_common")
@@ -17,6 +17,7 @@ load(
     "HaskellInfo",
 )
 load(":private/cc_libraries.bzl", "deps_HaskellCcLibrariesInfo", "get_cc_libraries")
+load(":private/path_utils.bzl", "darwin_tool")
 
 CcInteropInfo = provider(
     doc = "Information needed for interop with cc rules.",
@@ -132,18 +133,21 @@ def cc_interop_info(ctx, override_cc_toolchain = None):
         "strip": cc_toolchain.strip_executable,
     }
 
-    # If running on darwin but XCode is not installed (i.e., only the Command
-    # Line Tools are available), then Bazel will make ar_executable point to
-    # "/usr/bin/libtool". Since we call ar directly, override it.
-    # TODO: remove this if Bazel fixes its behavior.
-    # Upstream ticket: https://github.com/bazelbuild/bazel/issues/5127.
-    ar = tools["ar"]
-    if paths.basename(ar) == "libtool":
-        # assume `ar` is available at the same place
-        tools["ar"] = paths.join(paths.dirname(ar), "ar")
-
     env = {}
     if hs_toolchain.is_darwin:
+        # Toolchains on darwin usually archive with a kind of libtool. Since we
+        # call ar directly, override it.
+        # Upstream ticket: https://github.com/bazelbuild/bazel/issues/5127.
+        #
+        # Bazel 7 and 8 make up ar_executable if the toolchain only names its
+        # tools by action, so ask for the action.
+        archiver = cc_common.get_tool_for_action(
+            feature_configuration = feature_configuration,
+            action_name = CPP_LINK_STATIC_LIBRARY_ACTION_NAME,
+        )
+        for name in ["ar", "otool", "install_name_tool"]:
+            tools[name] = darwin_tool(archiver, name, cc_toolchain.all_files)
+
         env["CC_WRAPPER_PLATFORM"] = "darwin"
     elif hs_toolchain.is_windows:
         env["CC_WRAPPER_PLATFORM"] = "windows"

@@ -89,10 +89,12 @@ WORKSPACE = "{:workspace:}"
 CC = os.environ.get("CC_WRAPPER_CC_PATH", "{:cc:}")
 PLATFORM = os.environ.get("CC_WRAPPER_PLATFORM", "{:platform:}")
 CPU = os.environ.get("CC_WRAPPER_CPU", "{:cpu:}")
-INSTALL_NAME_TOOL = "{:bindir:}/install_name_tool"
+# Relative paths are below the execroot, which Cabal builds leave.
+EXEC_ROOT = os.environ.get("RULES_HASKELL_EXEC_ROOT", "")
+INSTALL_NAME_TOOL = os.path.join(EXEC_ROOT, "{:install_name_tool:}")
 CODESIGN = "{:bindir:}/codesign"
 CODESIGN_ALLOCATE = "{:bindir:}/codesign_allocate"
-OTOOL = "{:bindir:}/otool"
+OTOOL = os.path.join(EXEC_ROOT, "{:otool:}")
 
 
 def main():
@@ -1042,6 +1044,18 @@ def run_cc_print_file_name(filename, args):
 # --------------------------------------------------------------------
 
 
+def cc_runfiles_path(path):
+    """Get the path of a file in the runfiles from its path in the execroot."""
+    # We must use "/" instead of os.path.join on Windows, because the
+    # Bazel runfiles_manifest file uses "/" separators.
+    if path.startswith("bazel-out/"):
+        # Runfiles leave out bazel-out/<configuration>/bin.
+        path = path.split("/", 3)[3]
+    if path.startswith("external/"):
+        return path[len("external/"):]
+    return "/".join([WORKSPACE, path])
+
+
 def find_cc():
     """Find the path to the actual compiler executable."""
     if os.path.isfile(CC):
@@ -1058,11 +1072,9 @@ def find_cc():
                 r = bazel_runfiles.CreateManifestBased(manifest_path)
             elif exe_path is not None and os.path.isfile(exe_path):
                 r = bazel_runfiles.CreateDirectoryBased(exe_path + ".runfiles")
-        cc = r.Rlocation("/".join([WORKSPACE, CC]))
+        cc = r.Rlocation(cc_runfiles_path(CC))
         if cc is None and is_windows():
-            # We must use "/" instead of os.path.join on Windows, because the
-            # Bazel runfiles_manifest file uses "/" separators.
-            cc = r.Rlocation("/".join([WORKSPACE, CC + ".exe"]))
+            cc = r.Rlocation(cc_runfiles_path(CC + ".exe"))
         if cc is None:
             sys.stderr.write("CC not found '{}'.\n".format(CC))
             sys.exit(1)

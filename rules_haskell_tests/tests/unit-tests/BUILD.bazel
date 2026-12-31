@@ -2,6 +2,7 @@ load(
     ":tests.bzl",
     "cabal_resource_set_test",
     "create_rpath_entry_test",
+    "darwin_tool_test",
     "dedup_on_test",
     "parent_dir_path_test",
 )
@@ -127,6 +128,10 @@ dedup_on_test(
 
 cabal_resource_set_test(
     name = "cabal_resource_set_test",
+)
+
+darwin_tool_test(
+    name = "darwin_tool_test",
 )
 
 filegroup(

@@ -136,25 +136,17 @@ def _uniquify(xs):
 def _cabal_toolchain_info(hs, cc, workspace_name, runghc):
     """Yields a struct containing the toolchain information needed by the cabal wrapper"""
 
-    # If running on darwin but XCode is not installed (i.e., only the Command
-    # Line Tools are available), then Bazel will make ar_executable point to
-    # "/usr/bin/libtool". Since we call ar directly, override it.
-    # TODO: remove this if Bazel fixes its behavior.
-    # Upstream ticket: https://github.com/bazelbuild/bazel/issues/5127.
-    ar = cc.tools.ar
-    if paths.basename(ar) == "libtool":
-        # assume `ar` is available at the same place
-        ar = paths.join(paths.dirname(ar), "ar")
-
     return struct(
         ghc = hs.tools.ghc.path,
         ghc_pkg = hs.tools.ghc_pkg.path,
         hsc2hs = hs.tools.hsc2hs.path,
         runghc = runghc.path,
-        ar = ar,
+        ar = cc.tools.ar,
         cc = cc.tools.cc.executable.path,
         ld = cc.tools.ld,
         strip = cc.tools.strip,
+        otool = cc.tools.otool if hs.toolchain.is_darwin else None,
+        install_name_tool = cc.tools.install_name_tool if hs.toolchain.is_darwin else None,
         is_windows = hs.toolchain.is_windows,
         workspace = workspace_name,
         ghc_cc_args = ghc_cc_program_args(hs, "$CC", "$LD"),
@@ -243,7 +235,7 @@ def _prepare_cabal_inputs(
         hs.toolchain.is_windows,
         posix.paths + hs.tools_config.path_for_cabal,
     )
-    if hs.toolchain.is_darwin:
+    if hs.toolchain.is_darwin and "XCODE_VERSION_OVERRIDE" not in env:
         env["SDKROOT"] = "macosx"  # See haskell/private/actions/link.bzl
 
     if verbose:
@@ -267,15 +259,6 @@ def _prepare_cabal_inputs(
         for arg in ["-package-db", "./" + _dirname(package_db)]
     ]
     extra_args = ["--flags=" + " ".join(flags)]
-
-    if hs.toolchain.is_darwin:
-        # assume `otool` and `install_name_tool` are available at the same location as `ar`
-        ar_bindir = paths.dirname(cc.tools.ar)
-
-        extra_args.append("--ghc-option=-pgmotool=" + paths.join(ar_bindir, "otool"))
-        extra_args.append("--ghc-option=-pgminstall_name_tool=" + paths.join(ar_bindir, "install_name_tool"))
-        extra_args.append("--haddock-option=--optghc=-pgmotool=" + paths.join(ar_bindir, "otool"))
-        extra_args.append("--haddock-option=--optghc=-pgminstall_name_tool=" + paths.join(ar_bindir, "install_name_tool"))
 
     ghc_version = [int(x) for x in hs.toolchain.version.split(".")]
     if dynamic_file:
@@ -787,6 +770,12 @@ haskell_cabal_library = rule(
         "_cc_toolchain": attr.label(
             default = Label("@rules_cc//cc:current_cc_toolchain"),
         ),
+        "_xcode_config": attr.label(
+            default = configuration_field(
+                name = "xcode_config_label",
+                fragment = "apple",
+            ),
+        ),
         "verbose": attr.bool(
             default = True,
             doc = "Whether to show the output of the build",
@@ -808,7 +797,7 @@ haskell_cabal_library = rule(
         "@rules_haskell//haskell:toolchain",
         "@rules_sh//sh/posix:toolchain_type",
     ],
-    fragments = ["cpp"],
+    fragments = ["apple", "cpp"],
     doc = """\
 Use Cabal to build a library.
 
@@ -1043,6 +1032,12 @@ haskell_cabal_binary = rule(
         "_cc_toolchain": attr.label(
             default = Label("@rules_cc//cc:current_cc_toolchain"),
         ),
+        "_xcode_config": attr.label(
+            default = configuration_field(
+                name = "xcode_config_label",
+                fragment = "apple",
+            ),
+        ),
         "verbose": attr.bool(
             default = True,
             doc = "Whether to show the output of the build",
@@ -1052,7 +1047,7 @@ haskell_cabal_binary = rule(
         "@rules_haskell//haskell:toolchain",
         "@rules_sh//sh/posix:toolchain_type",
     ],
-    fragments = ["cpp"],
+    fragments = ["apple", "cpp"],
     doc = """\
 Use Cabal to build a binary.
 

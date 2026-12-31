@@ -71,6 +71,16 @@ action_test(
     target_under_test = ":lib",
 )
 
+action_test(
+    name = "cabal_has_xcode_env",
+    env_contains = ["XCODE_VERSION_OVERRIDE"],
+    env_not_contains = ["SDKROOT"],
+    mnemonic = "HaskellCabalLibrary",
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:macos"],
+    target_under_test = "//tests/haskell_cabal_library:second-lib",
+)
+
 filegroup(
     name = "all_files",
     testonly = True,
