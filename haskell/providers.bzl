@@ -29,6 +29,7 @@ HaskellLibraryInfo = provider(
     doc = "Library-specific information.",
     fields = {
         "package_id": "Workspace unique package identifier.",
+        "package_name": "Package name, or None for a library that GHC ships.",
         "version": "Package version.",
         "exports": "List of `package_id`s that this package exports, that is to say, reexports and this package's own `package_id`",
     },

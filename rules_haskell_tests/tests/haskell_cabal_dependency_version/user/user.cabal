@@ -1,0 +1,9 @@
+cabal-version: >=1.10
+name: user
+version: 0.1
+build-type: Simple
+
+library
+  build-depends: base, xhtml
+  default-language: Haskell2010
+  exposed-modules: User

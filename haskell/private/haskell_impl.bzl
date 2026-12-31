@@ -633,6 +633,7 @@ def haskell_library_impl(ctx):
     ]
     lib_info = HaskellLibraryInfo(
         package_id = pkg_id.to_string(my_pkg_id),
+        package_name = my_pkg_id.package_name,
         version = version,
         exports = depset(
             [pkg_id.to_string(my_pkg_id)],
@@ -897,6 +898,7 @@ def haskell_import_impl(ctx):
     coverage_info = HaskellCoverageInfo(coverage_data = [])
     lib_info = HaskellLibraryInfo(
         package_id = id,
+        package_name = None,
         version = ctx.attr.version,
         exports = depset([id]),
     )

@@ -1,0 +1,9 @@
+cabal-version: >=1.10
+name: binary
+version: 0.1
+build-type: Simple
+
+executable binary
+  build-depends: base, xhtml
+  default-language: Haskell2010
+  main-is: Main.hs
