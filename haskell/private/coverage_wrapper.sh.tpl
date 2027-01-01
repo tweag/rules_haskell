@@ -67,7 +67,8 @@ hpc_exclude_args=()
 # We want word splitting on modules_to_exclude, that holds a list of values
 # shellcheck disable=SC1083
 modules_to_exclude={modules_to_exclude}
-for m in "${modules_to_exclude[@]}"
+# Both of these arrays can be empty, which is an "unbound variable" in Bash 3.2 of macOS.
+for m in ${modules_to_exclude[@]+"${modules_to_exclude[@]}"}
 do
   hpc_exclude_args+=("--exclude=$m")
 done
@@ -93,7 +94,7 @@ if [ -n "${TEST_UNDECLARED_OUTPUTS_DIR:-}" ] && [ -f "$tix_file_path" ]; then
   done
 fi
 
-$hpc_path report "$tix_file_path" "${hpc_dir_args[@]}" "${hpc_exclude_args[@]}" \
+$hpc_path report "$tix_file_path" "${hpc_dir_args[@]}" ${hpc_exclude_args[@]+"${hpc_exclude_args[@]}"} \
   --srcdir "." --srcdir "$package_path" > __hpc_coverage_report
 
 # if we want a text report, just output the file generated in the previous step
@@ -147,7 +148,7 @@ fi
 # and feed its generated files into stdout, wrapped in XML tags
 if [ "$coverage_report_format" == "html" ]
 then
-  $hpc_path markup "$tix_file_path" "${hpc_dir_args[@]}" "${hpc_exclude_args[@]}" \
+  $hpc_path markup "$tix_file_path" "${hpc_dir_args[@]}" ${hpc_exclude_args[@]+"${hpc_exclude_args[@]}"} \
     --srcdir "." --srcdir "$package_path" --destdir=hpc_out > /dev/null 2>&1
   cd hpc_out
   echo "COVERAGE REPORT BELOW"
