@@ -166,7 +166,6 @@ default_tools_config = struct(
     path_for_run_ghc = [],
     tools_for_ghc = [],
     path_for_cabal = [],
-    tools_for_ghc_pkg = [],
 
     # for cross compiling we will pass ghc a cross compiling cc_toolchain,
     # and not one targeting the exec platform.
@@ -405,11 +404,21 @@ def _haskell_toolchain_impl(ctx):
 
     # Get the versions of every prebuilt package.
     ghc_pkg = tools_struct_args["ghc_pkg"]
+
+    # ghc-pkg only needs these files of the libdir. The rest is thousands of
+    # files, and every library has an action that runs it. In Linux bindists
+    # older than 9.4, bin/ghc-pkg is a script that runs lib/bin/ghc-pkg.
+    tools_for_ghc_pkg = ctx.files.tools if ctx.attr.asterius_binaries else [
+        file
+        for file in libdir
+        if file.basename in ["ghc-pkg", "package.cache", "settings"] or
+           get_lib_extension(file).split(".")[0] in ["dylib", "so"]
+    ]
     pkgdb_file = ctx.actions.declare_file("ghc-global-pkgdb")
     ctx.actions.run_shell(
         inputs = [ghc_pkg],
         outputs = [pkgdb_file],
-        tools = ctx.files.tools if ctx.attr.asterius_binaries else [],
+        tools = tools_for_ghc_pkg,
         mnemonic = "HaskellPackageDatabaseDump",
         command = "{ghc_pkg} dump --global > {output}".format(
             ghc_pkg = ghc_pkg.path,
@@ -435,14 +444,14 @@ def _haskell_toolchain_impl(ctx):
             exec_cc_toolchain = ctx.attr._exec_cc_toolchain[cc_common.CcToolchainInfo],
             posix_toolchain = ctx.attr._exec_posix_toolchain[platform_common.ToolchainInfo],
             node_toolchain = ctx.attr._exec_nodejs_toolchain[platform_common.ToolchainInfo],
-            tools_for_ghc_pkg = ctx.files.tools,
+            tools_for_ghc_pkg = tools_for_ghc_pkg,
         )
     else:
         tools_config = struct(
             path_for_run_ghc = default_tools_config.path_for_run_ghc + ctx.attr._exec_posix_toolchain[platform_common.ToolchainInfo].paths,
             tools_for_ghc = default_tools_config.tools_for_ghc,
             path_for_cabal = default_tools_config.path_for_cabal,
-            tools_for_ghc_pkg = default_tools_config.tools_for_ghc_pkg,
+            tools_for_ghc_pkg = tools_for_ghc_pkg,
             maybe_exec_cc_toolchain = default_tools_config.maybe_exec_cc_toolchain,
             supports_haddock = default_tools_config.supports_haddock,
         )

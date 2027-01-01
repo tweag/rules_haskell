@@ -1,0 +1,6 @@
+load(":ghc_pkg_inputs_test.bzl", "ghc_pkg_inputs_test")
+
+ghc_pkg_inputs_test(
+    name = "ghc_pkg_inputs_test",
+    target_under_test = "//tests/library-with-cbits",
+)
