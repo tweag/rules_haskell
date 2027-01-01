@@ -33,3 +33,21 @@ dynamic_libraries_in_runfiles_test = analysistest.make(
         ),
     },
 )
+
+def _cxx_compiler_test_impl(ctx):
+    env = analysistest.begin(ctx)
+
+    flags_files = [
+        action
+        for action in analysistest.target_actions(env)
+        if any([output.basename.startswith("compile_flags_") for output in action.outputs.to_list()])
+    ]
+    asserts.true(env, flags_files, "Expected actions that write the programs of GHC.")
+    for action in flags_files:
+        flags = action.content.splitlines()
+        programs = {flag: program for flag, program in zip(flags, flags[1:])}
+        asserts.equals(env, programs["-pgmc"], programs.get("-pgmcxx"))
+
+    return analysistest.end(env)
+
+cxx_compiler_test = analysistest.make(_cxx_compiler_test_impl)

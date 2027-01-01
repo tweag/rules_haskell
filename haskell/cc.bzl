@@ -226,7 +226,11 @@ def ghc_cc_program_args(hs, cc, ld):
         "-optc-fno-stack-protector",
     ]
     if hs.toolchain.numeric_version >= [9, 4, 1]:
-        args.append("-pgml-supports-no-pie")
+        args.extend([
+            "-pgml-supports-no-pie",
+            "-pgmcxx",
+            cc,
+        ])
     elif hs.toolchain.numeric_version >= [8, 10, 3]:
         args.append("-pgmc-supports-no-pie")
 
