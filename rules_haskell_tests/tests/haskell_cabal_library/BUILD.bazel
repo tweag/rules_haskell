@@ -57,6 +57,7 @@ haskell_cabal_library(
         "dont_test_on_windows",
     ],
     version = "0.1.0.0",
+    visibility = ["//tests/ghc_cc_env:__pkg__"],
 )
 
 haskell_test(

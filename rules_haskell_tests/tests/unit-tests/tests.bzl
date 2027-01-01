@@ -5,7 +5,7 @@ load(
 )
 load("@rules_haskell//haskell:private/cabal_resource_set.bzl", "cabal_resource_set")
 load("@rules_haskell//haskell:private/list.bzl", "list")
-load("@rules_haskell//haskell:private/path_utils.bzl", "create_rpath_entry", "parent_dir_path")
+load("@rules_haskell//haskell:private/path_utils.bzl", "create_rpath_entry", "darwin_tool", "parent_dir_path")
 
 def parent_dir_path_test_impl(ctx):
     env = unit.begin(ctx)
@@ -97,3 +97,28 @@ def cabal_resource_set_test_impl(ctx):
     return unit.end(env)
 
 cabal_resource_set_test = unit.make(cabal_resource_set_test_impl)
+
+def darwin_tool_test_impl(ctx):
+    env = unit.begin(ctx)
+    toolchain_files = depset([struct(path = "external/own_tools/otool")])
+    for archiver, name, expected in [
+        ("/usr/bin/libtool", "ar", "/usr/bin/ar"),
+        ("/usr/bin/libtool", "otool", "/usr/bin/otool"),
+        ("/nix/store/cctools/bin/arm64-ar", "ar", "/nix/store/cctools/bin/arm64-ar"),
+        ("/nix/store/cctools/bin/ar", "otool", "/nix/store/cctools/bin/otool"),
+        ("external/cc_config/libtool", "ar", "/usr/bin/ar"),
+        ("external/cc_config/libtool", "install_name_tool", "/usr/bin/install_name_tool"),
+        ("external/cc_config/apple-support-ar-wrapper", "ar", "/usr/bin/ar"),
+        ("external/cc_config/apple-support-ar-wrapper", "otool", "/usr/bin/otool"),
+        ("external/own_tools/libtool", "otool", "external/own_tools/otool"),
+        ("external/llvm/bin/llvm-libtool-darwin", "ar", "external/llvm/bin/llvm-ar"),
+        ("external/llvm/bin/llvm-ar", "install_name_tool", "external/llvm/bin/llvm-install-name-tool"),
+    ]:
+        asserts.equals(
+            env,
+            expected = expected,
+            actual = darwin_tool(archiver, name, toolchain_files),
+        )
+    return unit.end(env)
+
+darwin_tool_test = unit.make(darwin_tool_test_impl)

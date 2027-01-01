@@ -4,6 +4,7 @@ load("@rules_cc//cc:defs.bzl", "cc_common")
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load(":private/path_utils.bzl", "darwin_tool")
 
 # Note [On configuring the cc_wrapper]
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -64,6 +65,8 @@ def _cc_wrapper_impl(ctx):
             "{:workspace:}": ctx.workspace_name,
             "{:platform:}": ctx.attr.platform,
             "{:bindir:}": paths.dirname(ar),
+            "{:otool:}": darwin_tool(ar, "otool", cc_toolchain.all_files),
+            "{:install_name_tool:}": darwin_tool(ar, "install_name_tool", cc_toolchain.all_files),
         },
     )
     return [DefaultInfo(

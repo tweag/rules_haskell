@@ -23,6 +23,8 @@
 #     , "ar": string                   # path to ar
 #     , "cc": string                   # path to cc
 #     , "strip": string                # path to strip
+#     , "otool": string                # path to otool, only on macOS
+#     , "install_name_tool": string    # path to install_name_tool, only on macOS
 #     , "is_windows": boolean          # this is a windows build
 #     , "workspace": string            # workspace name
 #     , "ghc_cc_args":  list of string # cc flags for ghc
@@ -319,6 +321,12 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
     if not deps_package_db:
         path_args.extend(["--package-db=" + os.path.dirname(db) for db in deps_package_databases])
     path_args = [ arg.replace("=", "=" + cfg_execroot + "/") for arg in path_args ]
+    darwin_args = [
+        option + "-pgm" + tool + "=" + os.path.join(cfg_execroot, toolchain_info[tool])
+        for option in ["--ghc-option=", "--haddock-option=--optghc="]
+        for tool in ["otool", "install_name_tool"]
+        if toolchain_info[tool]
+    ]
     if deps_package_db:
         path_args.append("--package-db={}".format(deps_package_db))
 
@@ -363,6 +371,7 @@ with mkdtemp(distdir_prefix()) as distdir, init_deps_db() as deps_package_db:
         "--package-db=clear", \
         "--package-db=global", \
         ] + \
+        darwin_args + \
         extra_args + \
         path_args +\
         [ "--package-db=" + package_database ], # This arg must come last.

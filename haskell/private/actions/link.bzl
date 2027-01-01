@@ -135,11 +135,8 @@ def link_binary(
         args.add("-prof")
 
     if hs.toolchain.is_darwin:
-        # assume `otool` and `install_name_tool` are available at the same location as `ar`
-        ar_bindir = paths.dirname(cc.tools.ar)
-
-        args.add(paths.join(ar_bindir, "otool"), format = "-pgmotool=%s")
-        args.add(paths.join(ar_bindir, "install_name_tool"), format = "-pgminstall_name_tool=%s")
+        args.add(cc.tools.otool, format = "-pgmotool=%s")
+        args.add(cc.tools.install_name_tool, format = "-pgminstall_name_tool=%s")
 
     args.add_all(hs.toolchain.ghcopts)
     args.add_all(compiler_flags)
@@ -351,11 +348,18 @@ def link_library_static(hs, cc, _posix, _dep_info, object_files, my_pkg_id, with
             command = "{ar} $@".format(ar = cc.tools.ar),
             arguments = [args],
 
-            # Use the default macosx toolchain. Apple's ar writes the
-            # modification time of each member and the current time into
-            # the archive unless ZERO_AR_DATE is set, which makes the archive
-            # differ between two runs of the same action.
-            env = {"SDKROOT": "macosx", "ZERO_AR_DATE": "1"},
+            # With an Xcode cc toolchain, cc.env carries the Xcode version
+            # keys and Bazel sets DEVELOPER_DIR and SDKROOT from them, which
+            # Xcode's libtool needs. A preset SDKROOT would clash with that, so
+            # the default macosx SDK is only named for other toolchains.
+            #
+            # Apple's ar writes the modification time of each member and the
+            # current time into the archive unless ZERO_AR_DATE is set, which
+            # makes the archive differ between two runs of the same action.
+            env = dict(
+                cc.env if "XCODE_VERSION_OVERRIDE" in cc.env else {"SDKROOT": "macosx"},
+                ZERO_AR_DATE = "1",
+            ),
         )
     else:
         hs.actions.run(
@@ -391,11 +395,8 @@ def link_library_dynamic(hs, cc, posix, dep_info, extra_srcs, object_files, my_p
     args.add_all(["-shared", "-dynamic"])
 
     if hs.toolchain.is_darwin:
-        # assume `otool` and `install_name_tool` are available at the same location as `ar`
-        ar_bindir = paths.dirname(cc.tools.ar)
-
-        args.add(paths.join(ar_bindir, "otool"), format = "-pgmotool=%s")
-        args.add(paths.join(ar_bindir, "install_name_tool"), format = "-pgminstall_name_tool=%s")
+        args.add(cc.tools.otool, format = "-pgmotool=%s")
+        args.add(cc.tools.install_name_tool, format = "-pgminstall_name_tool=%s")
 
     args.add_all(hs.toolchain.ghcopts)
     args.add_all(compiler_flags)
